@@ -3,21 +3,21 @@ import { verifyToken, SESSION_COOKIE } from './lib/auth';
 
 /**
  * Site-wide auth gate.
- *   - Allows /login + /api/auth/* (login / logout) through unauthenticated.
+ *   - Allows /login and login / logout endpoints through unauthenticated.
  *   - Allows static assets through (handled by `matcher` below).
  *   - For unauthenticated /api/* calls → 401 JSON.
  *   - For unauthenticated page navigations → redirect to /login with ?from=.
  *
- * Runs on the Edge runtime by default, so it uses Web Crypto inside
- * `verifyToken` (no Node `crypto` import).
+ * Verifies signed sessions and blocks viewer mutations; endpoints also enforce
+ * permissions independently before changing data.
  */
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Public routes — never gated.
   if (
     pathname === '/login' ||
-    pathname.startsWith('/api/auth/')
+    pathname === '/api/auth/login' || pathname === '/api/auth/logout'
   ) {
     return NextResponse.next();
   }
@@ -25,6 +25,14 @@ export async function middleware(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   const session = await verifyToken(token);
   if (session) {
+    if (session.role === 'viewer') {
+      if (['/config', '/settings'].some(path => pathname === path || pathname.startsWith(path + '/'))) {
+        return NextResponse.redirect(new URL('/', req.url));
+      }
+      if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        return NextResponse.json({ error: 'This account has read-only access' }, { status: 403 });
+      }
+    }
     return NextResponse.next();
   }
 
