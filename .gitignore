@@ -47,3 +47,7 @@ next-env.d.ts
 
 # vSECC Manager Log store (lib/vseccStore.ts)
 /data/
+
+# Generated outputs / scratch files (may contain credentials or customer data)
+/outputs/
+/Claude outputs/
