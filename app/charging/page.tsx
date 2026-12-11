@@ -13,7 +13,7 @@ import WarrantyBadge from '@/components/ui/WarrantyBadge';
 import { isWarrantyExpired } from '@/lib/warranty';
 import { fmtTime, timeSince } from '@/lib/formatTime';
 
-type Filter = 'all' | 'charging' | 'available' | 'attention';
+type Filter = 'all' | 'charging' | 'available' | 'fault' | 'attention';
 type Sort = 'power' | 'az';
 
 // Everything on this page is per cabinet: a card always shows all of its heads,
@@ -22,6 +22,8 @@ const FILTERS: { id: Filter; label: string; match: (s: ChargingStation) => boole
   { id: 'all',       label: 'All',       match: () => true },
   { id: 'charging',  label: 'Charging',  match: s => stationHas(s, 'charging') },
   { id: 'available', label: 'Available', match: s => stationHas(s, 'ready') },
+  // A head whose PLC chargeState reads Fault / Error (same rule as the "Fault" KPI card).
+  { id: 'fault',     label: 'Fault',     match: s => stationHas(s, 'fault') },
   { id: 'attention', label: 'Attention', match: s => stationHas(s, 'fault', 'offline', 'unknown') },
 ];
 
@@ -176,10 +178,11 @@ export default function ChargingPage() {
   }));
 
   // Counted per cabinet, same as the filter chips.
-  const kpis = [
-    { label: 'Stations charging', value: `${sum.charging}`, unit: `/ ${sum.stations}`, color: 'var(--warn-text)' },
-    { label: 'Available',         value: `${sum.available}`, unit: '', color: 'var(--ok-text)' },
-    { label: 'Fault',             value: `${sum.fault}`,     unit: '', color: sum.fault ? 'var(--error-text)' : 'var(--text-muted)' },
+  // Clicking a card applies the matching filter (click again to go back to All).
+  const kpis: { label: string; value: string; unit: string; color: string; filter?: Filter }[] = [
+    { label: 'Stations charging', value: `${sum.charging}`, unit: `/ ${sum.stations}`, color: 'var(--warn-text)', filter: 'charging' },
+    { label: 'Available',         value: `${sum.available}`, unit: '', color: 'var(--ok-text)', filter: 'available' },
+    { label: 'Fault',             value: `${sum.fault}`,     unit: '', color: sum.fault ? 'var(--error-text)' : 'var(--text-muted)', filter: 'fault' },
     { label: 'No live data',      value: `${sum.noData}`,    unit: '', color: 'var(--text-muted)' },
   ];
 
@@ -209,7 +212,16 @@ export default function ChargingPage() {
       {/* Fleet counts per cabinet */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
         {kpis.map(k => (
-          <div key={k.label} className="card" style={{ padding: '0.875rem 1rem' }}>
+          <div
+            key={k.label} className="card"
+            onClick={k.filter ? () => setFilter(f => f === k.filter ? 'all' : k.filter!) : undefined}
+            title={k.filter ? (filter === k.filter ? 'Show all stations' : `Show only: ${k.label}`) : undefined}
+            style={{
+              padding: '0.875rem 1rem',
+              cursor: k.filter ? 'pointer' : 'default',
+              borderColor: k.filter && filter === k.filter ? 'var(--info-text)' : undefined,
+            }}
+          >
             <div className="stat-value" style={{ color: k.color, fontSize: 24 }}>
               {k.value}
               {k.unit && <span style={{ fontSize: 13, marginLeft: 4, color: 'var(--text-muted)', fontWeight: 600 }}>{k.unit}</span>}

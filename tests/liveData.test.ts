@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isRecent, stationStatus, stalePlcState, LIVE_TIMEOUT_MS } from '../lib/liveData';
+import { NO_DATA, cpUnmapped, isNoDataState } from '../lib/noDataLabels';
 
 const NOW = Date.parse('2026-11-05T08:00:00Z');
 
@@ -28,11 +29,20 @@ test('stalePlcState: offline station never shows its cached charge state', () =>
   // Offline wins even when the PLC cache looks fresh (heartbeats and PLC time out a moment apart).
   assert.equal(stalePlcState('offline', fresh, NOW), 'Offline');
   assert.equal(stalePlcState('offline', old, NOW), 'Offline');
-  // Reachable station whose PLC feed stopped (PLC script / Pi5 down) → Unknown.
-  assert.equal(stalePlcState('degraded', old, NOW), 'Unknown');
-  assert.equal(stalePlcState('online', old, NOW), 'Unknown');
-  assert.equal(stalePlcState('online', undefined, NOW), 'Unknown');
+  // Reachable station whose PLC feed stopped (PLC script / Pi5 down) → plcStale.
+  assert.equal(stalePlcState('degraded', old, NOW), NO_DATA.plcStale);
+  assert.equal(stalePlcState('online', old, NOW), NO_DATA.plcStale);
+  // …and one that never sent a PLC payload at all → plcNever.
+  assert.equal(stalePlcState('online', undefined, NOW), NO_DATA.plcNever);
+  assert.equal(stalePlcState('degraded', null, NOW), NO_DATA.plcNever);
   // Live data is shown as-is.
   assert.equal(stalePlcState('online', fresh, NOW), null);
   assert.equal(stalePlcState('degraded', fresh, NOW), null);
+});
+
+test('isNoDataState: every reason label and the old Unknown, but not real states or N/A', () => {
+  for (const s of [...Object.values(NO_DATA), cpUnmapped('state_x'), 'Unknown', 'unknown', '', '  ', null, undefined]) {
+    assert.equal(isNoDataState(s), true, String(s));
+  }
+  for (const s of ['Active', 'Inactive', 'Charging', 'Offline', 'Fault', 'N/A']) assert.equal(isNoDataState(s), false, s);
 });

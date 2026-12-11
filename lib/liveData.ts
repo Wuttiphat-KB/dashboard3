@@ -8,6 +8,8 @@
  * rules before handing those values to the UI.
  */
 
+import { NO_DATA } from './noDataLabels';
+
 /** Same 5-minute window as the heartbeat LEDs and the backend's PLC-script timeout. */
 export const LIVE_TIMEOUT_MS = 300_000;
 
@@ -32,15 +34,17 @@ export function stationStatus(devicesOnline: boolean[]): StationStatus {
 /**
  * The charge state to report instead of a cached PLC payload, or null when the
  * payload is live and can be shown as-is:
- *   'Offline' — the station itself is offline
- *   'Unknown' — the station is reachable, but no PLC payload arrived within the
- *               live window (PLC script or Pi5 down), or none ever did
+ *   'Offline'          — the station itself is offline
+ *   NO_DATA.plcStale   — the station is reachable, but no PLC payload arrived
+ *                        within the live window (PLC script or Pi5 down)
+ *   NO_DATA.plcNever   — the station is reachable, and no PLC payload ever arrived
  */
 export function stalePlcState(
   status: StationStatus,
   plcUpdatedAt: unknown,
   now: number = Date.now(),
-): 'Offline' | 'Unknown' | null {
+): string | null {
   if (status === 'offline') return 'Offline';
-  return isRecent(plcUpdatedAt, now) ? null : 'Unknown';
+  if (plcUpdatedAt === null || plcUpdatedAt === undefined || plcUpdatedAt === '') return NO_DATA.plcNever;
+  return isRecent(plcUpdatedAt, now) ? null : NO_DATA.plcStale;
 }

@@ -1,3 +1,5 @@
+import type { PmDetailView } from './pmDetail';
+
 export type StationStatus = 'online' | 'degraded' | 'offline';
 
 // ── Station Config ─────────────────────────────────────────────────────────────
@@ -56,6 +58,7 @@ export interface Station {
   lng?:             number;      // map longitude (decimal degrees)
   zerotierIp?:      string;      // ZeroTier IP for remote access (e.g. 10.147.20.13) — copyable on the station page
   chargeBoxId?:     string;      // OCPP ChargeBox ID (charge point identity, ≤48 ASCII chars) — optional, '' = not set
+  qrCodes?:         string[];    // QR sticker text/URL per charger head — [0] = head 1, '' = not set (see lib/chargerQr.ts)
   commissioningDate?: string;    // go-live date, YYYY-MM-DD — optional, '' = not set (see lib/warranty.ts)
   warrantyYears?:   number | null; // warranty length in years from commissioningDate (0.5 steps, ≤ 20) — null = not set
   chargerHeads:     number;
@@ -236,6 +239,7 @@ export interface StationDashboardData {
   heartbeats:        HeartbeatDevice[];   // 3 devices: main, pi5, router
   routerData:        RouterData;          // full router payload (temp, signal)
   powerModuleHeads:  PowerModuleHead[];   // one entry per charger head
+  pmDetail?:         PmDetailView | null; // per-module data (Vector + PM Debug Monitor), null elsewhere
   meterHistory:      MeterSnapshot[];     // newest last (for charts + LED)
   meterLive:         MeterLive | null;    // persistent latest + lastChangedAt timestamps
   tempHistory:       TempReading[];       // router temp history for chart

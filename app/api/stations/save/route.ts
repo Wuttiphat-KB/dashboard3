@@ -5,6 +5,7 @@ import { invalidateFleetCache } from '@/lib/fleetCache';
 import { invalidateStationsCache } from '@/lib/stationsCache';
 import { validateCustomerInfo } from '@/lib/customerInfo';
 import { validateChargeBoxId } from '@/lib/chargeBoxId';
+import { validateQrCodes } from '@/lib/chargerQr';
 import { validateCommissioningDate, validateWarrantyYears } from '@/lib/warranty';
 import { requireEditor, getRequestSession } from '@/lib/authorization';
 import { audit } from '@/lib/audit';
@@ -66,6 +67,12 @@ export async function POST(req: NextRequest) {
     const chargeBoxError = validateChargeBoxId(station.chargeBoxId);
     if (chargeBoxError) {
       return NextResponse.json({ error: chargeBoxError }, { status: 400 });
+    }
+
+    // Charger QR codes (one per head). Omitted = leave the saved value alone; [] = clear.
+    const qrError = validateQrCodes(station.qrCodes);
+    if (qrError) {
+      return NextResponse.json({ error: qrError }, { status: 400 });
     }
 
     // Commissioning date / warranty: both optional. Omitted = leave the saved value alone;

@@ -9,6 +9,7 @@ import { broadcast } from '../ws';
 import { onMessage } from '../mqtt';
 import { ENV } from '../config';
 import { getStationDb, getDbByName } from '../mongo';
+import { NO_DATA } from '../../lib/noDataLabels';
 
 /** stationId → StatePLC collection name (from station config) */
 const statePlcCollections = new Map<string, string>();
@@ -124,12 +125,12 @@ export function initScriptHbHandlers(): void {
     if (payload && typeof payload === 'object') {
       const p = payload as any;
       state.chargeHead1 = {
-        chargeState: String(p.chargeState1 ?? 'Unknown'),
+        chargeState: String(p.chargeState1 ?? NO_DATA.noStateField),
         powerKw:     Number(p.powerKw1 ?? 0),
         soc:         Number(p.SOC1 ?? 0),
       };
       state.chargeHead2 = {
-        chargeState: String(p.chargeState2 ?? 'Unknown'),
+        chargeState: String(p.chargeState2 ?? NO_DATA.noStateField),
         powerKw:     Number(p.powerKw2 ?? 0),
         soc:         Number(p.SOC2 ?? 0),
       };

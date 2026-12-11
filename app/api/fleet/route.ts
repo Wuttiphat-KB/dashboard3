@@ -5,6 +5,8 @@ import { getFleetCache } from '@/lib/fleetCache';
 import { getRequestSession, visibleStationIds } from '@/lib/authorization';
 import { cachedResponse } from '@/lib/apiCache';
 import { stationStatus, stalePlcState } from '@/lib/liveData';
+import { NO_DATA } from '@/lib/noDataLabels';
+import { pmTempFromPayload } from '@/lib/pmStatus';
 import { scanStationCollections } from '@/lib/stationScan';
 
 const STATION_DB = 'Station';
@@ -23,7 +25,7 @@ const STATION_CACHE_MS = 60_000;
 // the spiral that ended with /api/fleet taking 20+ minutes and the UI showing
 // "0 stations". One rebuild per TTL window now serves every caller.
 const FLEET_TTL_MS       = 10_000;   // within this window: no Mongo work at all
-const FLEET_MAX_STALE_MS = 180_000;  // beyond it: serve stale, refresh behind it
+const FLEET_MAX_STALE_MS = 600_000;  // up to this age: serve stale at once, refresh behind it (was 180 s)
 
 // ── PowerModule fallback memo ───────────────────────────────────────────────
 // findOne({'payload.PMn': {$exists:true}}, {sort:{_id:-1}}) on a station that has
@@ -248,29 +250,33 @@ async function buildFleet(): Promise<any[]> {
       // PLC — from _plc_data cache. It holds the LAST payload received and is
       // never cleared, so a cabinet that went offline mid-charge would keep
       // showing "Charging". Use it only while it is live; otherwise every head
-      // reads 'Offline' (station offline) or 'Unknown' (PLC data stopped).
+      // reads 'Offline' (station offline) or why the PLC data is missing
+      // (NO_DATA.plcStale / plcNever, lib/noDataLabels.ts).
       const plcDoc = plcByStation.get(st.id) as any;
       const plcStale = stalePlcState(status, plcDoc?.updatedAt, now);
       const plcSource = plcStale ? undefined : plcDoc?.payload;
+      // pmTempC: PM temperature from the same live payload, shown on the
+      // Power Module overview card (null = no reading, see lib/pmStatus.ts).
       const plcHeads = [1, 2].map(h => {
-        if (!plcSource) return { head: h, chargeState: plcStale ?? 'Unknown', powerKw: 0, soc: 0 };
+        if (!plcSource) return { head: h, chargeState: plcStale ?? NO_DATA.plcNever, powerKw: 0, soc: 0, pmTempC: null };
         return {
           head: h,
-          chargeState: String(plcSource[`chargeState${h}`] ?? plcSource[`H${h} chargeState`] ?? 'Unknown'),
+          chargeState: String(plcSource[`chargeState${h}`] ?? plcSource[`H${h} chargeState`] ?? NO_DATA.noStateField),
           powerKw:     Number(plcSource[`powerKw${h}`] ?? plcSource[`H${h} powerKw`] ?? 0),
           soc:         Number(plcSource[`SOC${h}`] ?? plcSource[`H${h} SOC`] ?? 0),
+          pmTempC:     pmTempFromPayload(plcSource, h),
         };
       });
 
       // Device-status snapshot — used by the /overview/device monitor page.
-      // String statuses ("Active" / "Inactive" / "Unknown") and per-head cable
+      // String statuses ("Active" / "Inactive" / NO_DATA.notReported) and per-head cable
       // terminal temperatures pulled straight from the PLC payload. Omitted when
       // there is no live payload, so the page shows NO DATA instead of stale
       // statuses and temperatures.
       const devStatus = (key: string): string => {
-        if (!plcSource) return 'Unknown';
+        if (!plcSource) return plcStale ?? NO_DATA.plcNever;
         const v = plcSource[key];
-        return v != null ? String(v) : 'Unknown';
+        return v != null ? String(v) : NO_DATA.notReported;
       };
       // null = the payload has no usable value for this sensor (the page shows "—").
       // Real readings, including 0 and negatives, pass through untouched.

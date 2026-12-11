@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NextRequest } from 'next/server';
 import { getExpectedCredentials, signToken, SESSION_COOKIE } from '../lib/auth';
+import { NO_DATA } from '../lib/noDataLabels';
 
 type Doc = Record<string, unknown>;
 // API rows are loosely typed JSON in these assertions.
@@ -48,7 +49,8 @@ test('an offline station shows Offline heads and no live PM, device status or fa
     ]],
     ['Station._plc_data', [
       { stationId: 'OFF',   payload: lastPayload, updatedAt: ago(120 * MIN) },
-      { stationId: 'LIVE',  payload: { ...lastPayload, chargeState1: 'Charging', powerKw1: 60, SOC1: 30 }, updatedAt: ago(10_000) },
+      // PM temperatures as the Pi5 script sends them: strings, "0" when the PLC read failed.
+      { stationId: 'LIVE',  payload: { ...lastPayload, chargeState1: 'Charging', powerKw1: 60, SOC1: 30, tempPowerModule1: '47.5', tempPowerModule2: '0' }, updatedAt: ago(10_000) },
       // Station still answers heartbeats, but its PLC feed stopped 20 minutes ago.
       { stationId: 'STALE', payload: lastPayload, updatedAt: ago(20 * MIN) },
     ]],
@@ -108,8 +110,8 @@ test('an offline station shows Offline heads and no live PM, device status or fa
     const off = row('OFF');
     assert.equal(off.status, 'offline');
     assert.deepEqual(off.plcHeads, [
-      { head: 1, chargeState: 'Offline', powerKw: 0, soc: 0 },
-      { head: 2, chargeState: 'Offline', powerKw: 0, soc: 0 },
+      { head: 1, chargeState: 'Offline', powerKw: 0, soc: 0, pmTempC: null },
+      { head: 2, chargeState: 'Offline', powerKw: 0, soc: 0, pmTempC: null },
     ]);
     // Last known module count is kept, but it no longer counts as active.
     assert.deepEqual(off.powerModule.map((h: Row) => [h.pmCount, h.online]), [[3, false], [2, false]]);
@@ -125,8 +127,8 @@ test('an offline station shows Offline heads and no live PM, device status or fa
     const live = row('LIVE');
     assert.equal(live.status, 'online');
     assert.deepEqual(live.plcHeads, [
-      { head: 1, chargeState: 'Charging', powerKw: 60, soc: 30 },
-      { head: 2, chargeState: 'Charging', powerKw: 90, soc: 55 },
+      { head: 1, chargeState: 'Charging', powerKw: 60, soc: 30, pmTempC: 47.5 },
+      { head: 2, chargeState: 'Charging', powerKw: 90, soc: 55, pmTempC: null },
     ]);
     assert.deepEqual(live.powerModule.map((h: Row) => h.online), [true, true]);
     assert.equal(live.deviceStatus.plc1, 'Active');
@@ -134,7 +136,7 @@ test('an offline station shows Offline heads and no live PM, device status or fa
 
     const stale = row('STALE');
     assert.equal(stale.status, 'online');
-    assert.deepEqual(stale.plcHeads.map((h: Row) => h.chargeState), ['Unknown', 'Unknown']);
+    assert.deepEqual(stale.plcHeads.map((h: Row) => h.chargeState), [NO_DATA.plcStale, NO_DATA.plcStale]);
     assert.equal(stale.deviceStatus, undefined);
     assert.deepEqual(stale.powerModule.map((h: Row) => h.online), [true, true]);  // PM is not age-gated
     assert.deepEqual([stale.fan.fans, stale.fan.live], [{ 'FAN 1': 3000 }, true]);  // nor are fans
@@ -161,13 +163,15 @@ test('an offline station shows Offline heads and no live PM, device status or fa
     const liveDetail = await detail('LIVE');
     assert.equal(liveDetail.plcData.live, true);
     assert.equal(liveDetail.plcData.head2.chargeState, 'Charging');
+    assert.equal(liveDetail.plcData.plc1Status, 'Active');  // same payload key as /api/fleet deviceStatus
     assert.equal(liveDetail.plcData.head2.powerKw, 90);
     assert.deepEqual(liveDetail.powerModuleHeads.map((h: Row) => h.online), [true, true]);
     assert.deepEqual([liveDetail.fanData.fans, liveDetail.fanData.live], [{ 'FAN 1': 5201.5, 'FAN 2': 0 }, true]);
 
     const staleDetail = await detail('STALE');
     assert.equal(staleDetail.plcData.live, false);
-    assert.deepEqual([staleDetail.plcData.head1.chargeState, staleDetail.plcData.head2.chargeState], ['Unknown', 'Unknown']);
+    assert.deepEqual([staleDetail.plcData.head1.chargeState, staleDetail.plcData.head2.chargeState], [NO_DATA.plcStale, NO_DATA.plcStale]);
+    assert.deepEqual([staleDetail.plcData.hmiStatus, staleDetail.plcData.plc1Status], [NO_DATA.plcStale, NO_DATA.plcStale]);
   } finally {
     globals.__mongoClient = previousClient;
   }

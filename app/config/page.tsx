@@ -7,6 +7,7 @@ import { invalidateStations } from '@/lib/hooks/dataCache';
 import { Station } from '@/lib/types';
 import { trimCustomerInfo, validateCustomerInfo } from '@/lib/customerInfo';
 import { trimChargeBoxId, validateChargeBoxId, CHARGE_BOX_ID_MAX_LENGTH } from '@/lib/chargeBoxId';
+import { normalizeQrCodes, qrCodeForHead, validateQrCodes, QR_CODE_MAX_HEADS, QR_CODE_MAX_LENGTH } from '@/lib/chargerQr';
 import {
   describeWarranty, formatWarrantyDate, formatWarrantyYears, normalizeWarrantyYears, todayInBangkok,
   trimCommissioningDate, validateCommissioningDate, validateWarrantyYears, warrantyStatus,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/warranty';
 import { ZerotierCopy } from '@/components/ui/CopyButton';
 import WarrantyBadge from '@/components/ui/WarrantyBadge';
+import ChargerQrCode, { QrDownloadButton } from '@/components/ui/ChargerQrCode';
 import { useSessionAccess } from '@/components/SessionProvider';
 
 type WarrantyFilter = 'all' | 'expired' | 'active' | 'unknown';
@@ -27,6 +29,7 @@ const EMPTY_STATION: Omit<Station, 'id' | 'createdAt'> = {
   lng: undefined,
   zerotierIp: '',
   chargeBoxId: '',
+  qrCodes: [],
   commissioningDate: '',
   warrantyYears: null,
   chargerHeads: 2,
@@ -215,6 +218,12 @@ function ConfigPageInner() {
       setSaveError(chargeBoxError);
       return;
     }
+    const qrCodes = normalizeQrCodes(form.qrCodes, form.chargerHeads);
+    const qrError = validateQrCodes(qrCodes);
+    if (qrError) {
+      setSaveError(qrError);
+      return;
+    }
     const warrantyError = validateCommissioningDate(form.commissioningDate) || validateWarrantyYears(form.warrantyYears);
     if (warrantyError) {
       setSaveError(warrantyError);
@@ -237,6 +246,7 @@ function ConfigPageInner() {
         ...form,
         customer: trimCustomerInfo(form.customer),
         chargeBoxId: trimChargeBoxId(form.chargeBoxId),
+        qrCodes,
         commissioningDate: trimCommissioningDate(form.commissioningDate),
         warrantyYears: normalizeWarrantyYears(form.warrantyYears),
         name: trimmedName,
@@ -258,6 +268,7 @@ function ConfigPageInner() {
         ...form,
         customer: trimCustomerInfo(form.customer),
         chargeBoxId: trimChargeBoxId(form.chargeBoxId),
+        qrCodes,
         commissioningDate: trimCommissioningDate(form.commissioningDate),
         warrantyYears: normalizeWarrantyYears(form.warrantyYears),
         name: trimmedName,
@@ -322,7 +333,8 @@ function ConfigPageInner() {
           (s.displayName || '').toLowerCase().includes(q) ||
           (s.location    || '').toLowerCase().includes(q) ||
           (s.customer?.name || '').toLowerCase().includes(q) ||
-          (s.chargeBoxId || '').toLowerCase().includes(q)
+          (s.chargeBoxId || '').toLowerCase().includes(q) ||
+          (s.qrCodes || []).some(c => (c || '').toLowerCase().includes(q))
         );
       });
   const filteredStations = warrantyFilter === 'all'
@@ -417,7 +429,7 @@ function ConfigPageInner() {
             <input
               type="text"
               className="input"
-              placeholder="Search station, customer, ChargeBox ID..."
+              placeholder="Search station, customer, ChargeBox ID, QR..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               style={{ width: 260, fontSize: 12 }}
@@ -488,6 +500,24 @@ function ConfigPageInner() {
                     <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8, overflowWrap: 'anywhere' }}>
                       <span style={{ fontWeight: 600 }}>ChargeBox ID: </span>
                       <span style={{ fontFamily: 'var(--font-geist-mono), monospace' }}>{station.chargeBoxId}</span>
+                    </div>
+                  )}
+                  {(station.qrCodes || []).some(c => c) && (
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8, overflowWrap: 'anywhere' }}>
+                      <span style={{ fontWeight: 600 }}>QR: </span>
+                      {Array.from({ length: Math.max(1, station.chargerHeads || 1) }, (_, i) => i + 1).map((head, idx) => {
+                        const code = qrCodeForHead(station.qrCodes, head);
+                        return (
+                          <span key={head}>
+                            {idx > 0 && ' · '}
+                            <span style={{ color: 'var(--text-muted)' }}>H{head} </span>
+                            <span style={{ fontFamily: 'var(--font-geist-mono), monospace' }}>{code || '—'}</span>
+                            {code && (
+                              <>{' '}<QrDownloadButton value={code} head={head} stationName={station.name} caption={station.name} label="⬇" /></>
+                            )}
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
                   {(station.commissioningDate || station.warrantyYears != null) && (() => {
@@ -706,6 +736,38 @@ function ConfigPageInner() {
             </div>
             <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: -4 }}>
               Alert triggers when active PM count drops below the expected value per head
+            </div>
+            <div>
+              <label className="input-label">Charger QR Code (per head)</label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {Array.from({ length: Math.min(QR_CODE_MAX_HEADS, Math.max(1, form.chargerHeads || 1)) }, (_, i) => i + 1).map(head => {
+                  const value = form.qrCodes?.[head - 1] ?? '';
+                  return (
+                    <div key={head} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)', width: 46, flexShrink: 0 }}>Head {head}</span>
+                      <input className="input" type="text" autoComplete="off" spellCheck={false}
+                        maxLength={QR_CODE_MAX_LENGTH}
+                        placeholder="ข้อความหรือ URL ใน QR เช่น https://app.example.com/c/EGAT-BKK-003-1"
+                        value={value}
+                        onChange={e => {
+                          const v = e.target.value;
+                          setForm(f => {
+                            const next = [...(f.qrCodes ?? [])];
+                            while (next.length < head) next.push('');
+                            next[head - 1] = v;
+                            return { ...f, qrCodes: next };
+                          });
+                        }}
+                        style={{ fontFamily: 'var(--font-geist-mono), monospace', flex: 1, minWidth: 0 }} />
+                      {value.trim() && <ChargerQrCode value={value.trim()} head={head} stationName={form.name} size={44} compact />}
+                      {value.trim() && <QrDownloadButton value={value.trim()} head={head} stationName={form.name} caption={form.name} />}
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>
+                ข้อความ/URL ที่อยู่ใน QR sticker ของแต่ละหัวชาร์จ (ไม่บังคับ · ไม่เกิน {QR_CODE_MAX_LENGTH} ตัวอักษร · บรรทัดเดียว) — หน้า station จะสร้างรูป QR ให้ดาวน์โหลด/พิมพ์ได้
+              </div>
             </div>
             <div>
               <label className="input-label">Fan Brand</label>

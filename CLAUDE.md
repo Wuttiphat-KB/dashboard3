@@ -12,7 +12,6 @@ Next.js 15 (App Router) + TypeScript + Tailwind CSS
 ## Pages
 - / → Fleet Overview (200 stations grid/table)
 - /station/[id] → Station Detail (6 tabs)
-- /alerts → Alert Center
 - /config → Station Config (add/edit stations)
 - /settings → Thresholds + Telegram config
 

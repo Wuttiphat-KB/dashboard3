@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { buildWarrantyPlan, type LiveStation, type WarrantySourceRow } from '../scripts/warrantyMapping';
+import { buildWarrantyPlan, resolveByDisplayName, stationsMissingData, type LiveStation, type WarrantySourceRow } from '../scripts/warrantyMapping';
 
 const row = (over: Partial<WarrantySourceRow>): WarrantySourceRow => ({
   sheetRow: 1, sheetName: 'PT x', stationId: 'A', commissioningDate: '2024-06-27', warrantyYears: null, confidence: 'high', action: 'apply', ...over,
@@ -71,4 +71,30 @@ test('warranty-source.json: warranty years only where the sheet states them', ()
   assert.deepEqual(withYears, [[3, 2], [4, 5], [7, 5], [161, 2]]);
   assert.equal(source.find(r => r.sheetRow === 161)!.action, 'hold');   // ESCO Rayong: supply only, not applied
   assert.equal(source.find(r => r.sheetRow === 157)!.action, 'hold');   // KPN Rayong: 30% payment invoice date
+});
+
+test('rows without an id are matched by display name, ignoring the "not yet open" note; no or many hits stay unmatched', () => {
+  const live = [st({ id: 'S1', name: 'S1', displayName: 'SKY Srinakharin(ตู้1)(สถานียังไม่เปิดให้บริการ)' }), st({ id: 'D1', name: 'D1', displayName: 'Dup' }), st({ id: 'D2', name: 'D2', displayName: 'dup' })];
+  const out = resolveByDisplayName([
+    row({ stationId: null, matchDisplayName: 'SKY Srinakharin(ตู้1)' }),
+    row({ sheetRow: 2, stationId: null, matchDisplayName: 'Nowhere' }),
+    row({ sheetRow: 3, stationId: null, matchDisplayName: 'Dup' }),
+  ], live);
+  assert.deepEqual(out.map(r => [r.stationId, r.action]), [['S1', 'apply'], [null, 'unmatched'], [null, 'unmatched']]);
+});
+
+test('stationsMissingData counts what is still blank after the planned writes', () => {
+  const live = [st({ id: 'A', name: 'A' }), st({ id: 'B', name: 'B', commissioningDate: '2024-01-01' }), st({ id: 'C', name: 'C' })];
+  const plan = buildWarrantyPlan([row({ warrantyYears: 5 }), row({ sheetRow: 2, stationId: 'B', commissioningDate: null, warrantyYears: 2 })], live);
+  assert.deepEqual(stationsMissingData(live, plan).map(s => s.id), ['C']);
+});
+
+const source1130 = JSON.parse(readFileSync(resolve(__dirname, '../outputs/warranty-mapping-20261130/warranty-source.json'), 'utf8')) as WarrantySourceRow[];
+
+test('warranty-mapping-20261130: every row is valid, has both fields and targets a distinct station', () => {
+  const live = source1130.map(r => st({ id: r.stationId ?? `NEW_${r.sheetRow}`, name: 'x', displayName: r.matchDisplayName }));
+  const plan = buildWarrantyPlan(resolveByDisplayName(source1130, live), live);
+  assert.equal(plan.blocking.length, 0, JSON.stringify(plan.blocking));
+  assert.equal(plan.counts.update, source1130.length);
+  assert.ok(source1130.every(r => r.commissioningDate && typeof r.warrantyYears === 'number'));
 });
