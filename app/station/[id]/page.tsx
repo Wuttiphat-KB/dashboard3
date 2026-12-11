@@ -12,11 +12,16 @@ import FanRPMPanel      from '@/components/FanRPMPanel';
 import MqttScriptPanel  from '@/components/MqttScriptPanel';
 import PlcPanel         from '@/components/PlcPanel';
 import VseccLogPanel    from '@/components/VseccLogPanel';
+import FaultPanel, { FaultBanner } from '@/components/FaultPanel';
+import { useStationFaults, type FaultRange } from '@/lib/hooks/useFaults';
 import CopyButton, { ZerotierCopy } from '@/components/ui/CopyButton';
 import WarrantyBadge from '@/components/ui/WarrantyBadge';
+import ChargerQrCode from '@/components/ui/ChargerQrCode';
+import { qrCodeForHead } from '@/lib/chargerQr';
 import { describeWarranty, formatWarrantyDate, formatWarrantyYears, warrantyStatus } from '@/lib/warranty';
 import { useSessionAccess } from '@/components/SessionProvider';
 const TABS = [
+  { id: 'fault',       label: '⚠  Fault'          },
   { id: 'heartbeat',   label: '♡  Heartbeat'     },
   { id: 'powermodule', label: '⚡ Power Module'   },
   { id: 'meter',       label: '▣  Meter'          },
@@ -32,12 +37,14 @@ const VECTOR_TABS = [
 export default function StationPage({ params }: { params: Promise<{ id: string }> }) {
   const { canEdit } = useSessionAccess();
   const { id }      = use(params);
-  const [tab, setTab] = useState('heartbeat');
+  const [tab, setTab] = useState('fault');
 
   const { stations } = useStations();
   const { data, loading: dashLoading } = useDashboard(id);
 
   const station = stations.find(s => s.id === id || s.name === id);
+  const [faultRange, setFaultRange] = useState<FaultRange>({ days: 7 });
+  const faults  = useStationFaults(station?.id ?? null, faultRange);
   const status  = data ? (
     data.heartbeats.every(h => h.online) ? 'online'
     : data.heartbeats.every(h => !h.online) ? 'offline'
@@ -71,6 +78,9 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
   const { badge, led } = statusMap[status];
 
   const warranty = warrantyStatus(station.commissioningDate, station.warrantyYears);
+  const qrHeads  = Array.from({ length: Math.max(1, station.chargerHeads || 1) }, (_, i) => i + 1)
+    .map(head => ({ head, code: qrCodeForHead(station.qrCodes, head) }));
+  const hasQr    = qrHeads.some(q => q.code);
   const latest  = data.meterHistory[data.meterHistory.length - 1];
   const pmTotal = data.powerModuleHeads.reduce((s, h) => s + (h.online ? h.pmCount : 0), 0);
   const pmPower = data.powerModuleHeads.reduce((s, h) => s + (h.online ? h.powerKw : 0), 0);
@@ -153,6 +163,22 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
                 </Link>
               ) : <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>not set</span>}
             </div>
+            <div style={{ display: 'flex', alignItems: hasQr ? 'flex-start' : 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', paddingTop: hasQr ? 4 : 0 }}>QR Code</span>
+              {hasQr ? (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {qrHeads.map(({ head, code }) => code ? (
+                    <ChargerQrCode key={head} value={code} head={head} stationName={station.name} caption={station.name} />
+                  ) : (
+                    <div key={head} style={{ fontSize: 11, color: 'var(--text-muted)', padding: 8 }}>Head {head}: not set</div>
+                  ))}
+                </div>
+              ) : canEdit ? (
+                <Link href={`/config?edit=${station.id}`} style={{ fontSize: 11, color: 'var(--text-muted)', textDecoration: 'none' }}>
+                  not set — add in Config
+                </Link>
+              ) : <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>not set</span>}
+            </div>
           </div>
           {canEdit && <Link href={`/config?edit=${station.id}`} className="btn btn-secondary btn-sm">◧ Config</Link>}
         </div>
@@ -215,6 +241,8 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
         </div>
       </div>
 
+      <FaultBanner data={faults.data} />
+
       {/* Tabs */}
       <div className="tabs">
         {[...TABS, ...(station.controllerType === 'vector' ? VECTOR_TABS : [])].map(t => (
@@ -226,11 +254,16 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
 
       {/* Panel content */}
       <div style={{ paddingTop: '0.5rem' }}>
+        {tab === 'fault'       && <FaultPanel stationId={station.id} data={faults.data} loading={faults.loading} error={faults.error} range={faultRange} onRangeChange={setFaultRange} />}
         {tab === 'heartbeat'   && <HeartbeatPanel   heartbeats={data.heartbeats} />}
         {tab === 'powermodule' && <PowerModulePanel  heads={data.powerModuleHeads} stationId={station.id}
           expectedPmHead1={station.expectedPmHead1 ?? station.expectedPmPerHead}
           expectedPmHead2={station.expectedPmHead2 ?? station.expectedPmPerHead}
-          plcData={data.plcData} />}
+          plcData={data.plcData}
+          detail={data.pmDetail ?? null}
+          pmCollection={station.mongoCollections?.powerModule ?? ''}
+          stationName={station.name}
+          controllerType={station.controllerType} />}
         {tab === 'meter'       && <MeterPanel        history={data.meterHistory}   meterLive={data.meterLive} stationId={station.id} chargerHeads={station.chargerHeads} />}
         {tab === 'temperature' && <TempPanel         routerData={data.routerData}  tempHistory={data.tempHistory} stationId={station.id} />}
         {tab === 'fanrpm'      && <FanRPMPanel       fanData={data.fanData}        stationId={station.id} />}

@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMongoClient } from '@/lib/mongoClient';
 import { getRequestSession, requireEditor, visibleStationIds } from '@/lib/authorization';
 import { audit } from '@/lib/audit';
+import { cachedResponse } from '@/lib/apiCache';
 
 const STATION_DB = 'Station';
+// Unscoped (admin) reads are shared: one Mongo query per TTL however many pages poll.
+const ALERTS_TTL_MS = 10_000;
+const ALERTS_MAX_STALE_MS = 300_000;
+const ALERTS_QUERY_MS = 20_000;
 
 export async function GET(req: NextRequest) {
   const session = await getRequestSession(req);
@@ -11,15 +16,23 @@ export async function GET(req: NextRequest) {
   try {
     const url = new URL(req.url);
     const onlyUnack = url.searchParams.get('unack') === '1';
+    // ?limit=N (1–200, default 200): the Overview needs only the newest few.
+    const limitParam = Number(url.searchParams.get('limit') ?? 200);
+    const limit = Number.isFinite(limitParam) ? Math.min(200, Math.max(1, Math.round(limitParam))) : 200;
 
     const client = await getMongoClient();
     const allowedIds = await visibleStationIds(session, client);
-    const alerts = await client.db(STATION_DB).collection('_alerts')
+    const query = () => client.db(STATION_DB).collection('_alerts')
       .find({ ...(onlyUnack ? { acknowledged: false } : {}), ...(allowedIds === null ? {} : { stationId: { $in: allowedIds } }) })
       .sort({ timestamp: -1 })
-      .limit(200)
+      .limit(limit)
+      .maxTimeMS(ALERTS_QUERY_MS)
       .toArray();
-    return NextResponse.json(alerts, { headers: { 'Cache-Control': 'private, no-store' } });
+    if (allowedIds !== null) {
+      return NextResponse.json(await query(), { headers: { 'Cache-Control': 'private, no-store' } });
+    }
+    const { data, state, ageMs } = await cachedResponse(`alerts:${onlyUnack ? 'unack' : 'all'}:${limit}`, ALERTS_TTL_MS, ALERTS_MAX_STALE_MS, query);
+    return NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store', 'X-Alerts-Cache': `${state};age=${ageMs}ms` } });
   } catch (err: any) {
     console.error('[api/alerts GET] error:', err?.message || err);
     return NextResponse.json({ error: err?.message || 'Unknown error' }, { status: 500 });

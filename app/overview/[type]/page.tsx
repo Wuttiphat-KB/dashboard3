@@ -7,6 +7,8 @@ import { StationDashboardData, Station, METER_MAX_KWH } from '@/lib/types';
 import { ZerotierCopy } from '@/components/ui/CopyButton';
 import WarrantyBadge from '@/components/ui/WarrantyBadge';
 import { warrantyStatus } from '@/lib/warranty';
+import { NO_DATA, isNoDataState } from '@/lib/noDataLabels';
+import { isPmStale, pmSilentFor, PM_TEMP_WARN_C } from '@/lib/pmStatus';
 
 const OVERVIEW_TYPES = [
   { id: 'heartbeat',   label: 'Heartbeat'    },
@@ -55,12 +57,14 @@ function Shell({ station, data, children, customBadge, borderColor }: {
       borderColor: borderColor ?? defaultBorder,
       display: 'flex', flexDirection: 'column', gap: 10,
     }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{station.displayName}</div>
-            <ZerotierCopy ip={station.zerotierIp} />
-          </div>
+      {/* Name and badges share a row when they fit. A long name (e.g. "…(สถานียังไม่เปิดให้บริการ)")
+          pushes the badges onto their own row below it instead of being squeezed beside them. */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8, rowGap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, maxWidth: '100%' }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', minWidth: 0, overflowWrap: 'anywhere' }}>{station.displayName}</div>
+          {station.zerotierIp && (
+            <span style={{ flexShrink: 0, display: 'inline-flex' }}><ZerotierCopy ip={station.zerotierIp} /></span>
+          )}
         </div>
         {customBadge ?? <StatusBadge status={st} />}
       </div>
@@ -136,7 +140,12 @@ function ChargeStateBadge({ state, powerKw, soc }: { state: string; powerKw: num
 }
 
 // ── Power Module ──────────────────────────────────────────────────────────────
-// Status here means PM completeness vs expected count, NOT device online/offline.
+// Badge = PM status (completeness vs expected count). No ONLINE / OFFLINE badge:
+// an offline station (same heartbeat rule as the other overview cards) shows
+// red instead — red border and red head blocks, like the Heartbeat page.
+// A head whose last PM report is over a day old (lib/pmStatus.ts) gets a
+// yellow block and "PM ไม่ส่งข้อมูล N วัน"; the badges don't change for it.
+// The head's charge state is not shown here — the Charging page has it.
 function PowerModuleCard({ station, data }: { station: Station; data: StationDashboardData }) {
   const numHeads = station.chargerHeads || 2;
   const plcHeads = numHeads >= 2 ? [data.plcData.head1, data.plcData.head2] : [data.plcData.head1];
@@ -148,15 +157,19 @@ function PowerModuleCard({ station, data }: { station: Station; data: StationDas
   const headStatuses = data.powerModuleHeads.map(h => {
     const exp = expFor(h.head);
     const missing = Math.max(0, exp - h.pmCount);
-    return { head: h.head, pmCount: h.pmCount, expected: exp, missing, isFull: missing === 0 && exp > 0 };
+    return { head: h.head, missing, isFull: missing === 0 && exp > 0 };
   });
-  const allFull = headStatuses.every(s => s.isFull);
+  const allFull    = headStatuses.every(s => s.isFull);
   const anyMissing = headStatuses.some(s => s.missing > 0);
 
-  // Card-level status: FULL (green) / INCOMPLETE (warn) — no offline concept
-  const cardBorder = allFull ? 'var(--ok)' : anyMissing ? 'var(--warn)' : 'var(--border)';
+  // PM status: FULL (green) / INCOMPLETE (warn), from the module count only.
+  // An offline station keeps its last known PM count; the card turns red and
+  // the PM badge still says what that last count was.
+  const offline    = deriveStatus(data) === 'offline';
+  const cardBorder = offline ? 'var(--error)'
+    : allFull ? 'var(--ok)' : anyMissing ? 'var(--warn)' : 'var(--border)';
   const cardBadge = (
-    <span className={`badge ${allFull ? 'badge-ok' : 'badge-warn'}`}>
+    <span className={`badge ${allFull ? 'badge-ok' : 'badge-warn'}`} style={{ flexShrink: 0 }}>
       <span className={`led ${allFull ? 'led-ok led-pulse' : 'led-warn led-pulse'}`} />
       {allFull ? 'FULL' : 'INCOMPLETE'}
     </span>
@@ -169,10 +182,16 @@ function PowerModuleCard({ station, data }: { station: Station; data: StationDas
           const exp = expFor(h.head);
           const missing = Math.max(0, exp - h.pmCount);
           const isFull = missing === 0 && exp > 0;
-          const color  = isFull ? 'var(--ok)' : 'var(--warn)';
-          const bg     = isFull ? 'var(--ok-bg)' : 'var(--warn-bg)';
-          const border = isFull ? 'transparent' : 'var(--warn)';
+          const stale  = isPmStale(h.timestamp);
+          const good   = isFull && !stale;
+          // Offline station: red block like the Heartbeat page's offline rows.
+          const color  = offline ? 'var(--error)' : good ? 'var(--ok)' : 'var(--warn)';
+          const bg     = offline ? 'var(--error-bg)' : good ? 'var(--ok-bg)' : 'var(--warn-bg)';
+          const border = offline ? 'var(--error)' : good ? 'transparent' : 'var(--warn)';
           const plc    = plcHeads.find(p => p.head === h.head);
+          // 0 = no reading (lib/pmStatus.ts pmTempFromPayload)
+          const tempC  = plc && plc.tempPowerModule !== 0 ? plc.tempPowerModule : null;
+          const hot    = tempC !== null && tempC >= PM_TEMP_WARN_C;
 
           return (
             <div key={h.head} style={{ padding: '10px 12px', background: bg, borderRadius: 8, border: `1px solid ${border}` }}>
@@ -198,11 +217,21 @@ function PowerModuleCard({ station, data }: { station: Station; data: StationDas
                   ⚠ {missing} module{missing > 1 ? 's' : ''} missing
                 </div>
               )}
-              {plc && (
-                <div style={{ marginBottom: 6 }}>
-                  <ChargeStateBadge state={plc.chargeState} powerKw={plc.powerKw} soc={plc.soc} />
+              {stale && (
+                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-text)', marginBottom: 6 }}>
+                  ⚠ PM ไม่ส่งข้อมูล {pmSilentFor(h.timestamp)}
                 </div>
               )}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 6 }}>
+                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>PM temp</span>
+                <span style={{
+                  fontSize: 14, fontWeight: 700, fontFamily: 'monospace',
+                  color: hot ? 'var(--error-text)' : tempC === null ? 'var(--text-muted)' : 'var(--text-primary)',
+                }}>
+                  {tempC === null ? '—' : `${Number.isInteger(tempC) ? tempC : tempC.toFixed(1)} °C`}
+                </span>
+                {hot && <span style={{ fontSize: 11, color: 'var(--error-text)' }}>(≥ {PM_TEMP_WARN_C} °C)</span>}
+              </div>
               <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-muted)' }}>
                 {fmtTs(h.timestamp)} · {timeSince(h.timestamp)}
               </div>
@@ -553,9 +582,10 @@ function DeviceStatusCard({ station, data }: { station: Station; data: StationDa
       );
     }
     const ok = statusOk(value);
-    const color   = ok ? 'var(--ok-text)'   : value === 'Unknown' ? 'var(--text-muted)' : 'var(--error-text)';
-    const bg      = ok ? 'var(--ok-bg)'     : value === 'Unknown' ? 'var(--bg-elevated)' : 'var(--error-bg)';
-    const ledCls  = ok ? 'led-ok led-pulse' : value === 'Unknown' ? '' : 'led-error';
+    const noData = isNoDataState(value);  // no value / reason label → grey, not red
+    const color   = ok ? 'var(--ok-text)'   : noData ? 'var(--text-muted)' : 'var(--error-text)';
+    const bg      = ok ? 'var(--ok-bg)'     : noData ? 'var(--bg-elevated)' : 'var(--error-bg)';
+    const ledCls  = ok ? 'led-ok led-pulse' : noData ? '' : 'led-error';
     return (
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -712,6 +742,8 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
   const { type }   = use(params);
   const [search, setSearch] = useState('');
   const [sort, setSort]     = useState<'az' | 'problems'>('az');
+  // "หมดประกันแล้ว" stat card toggles this: show only stations whose warranty has ended.
+  const [expiredOnly, setExpiredOnly] = useState(false);
   const { fleet, loading: fleetLoading } = useFleet();
   const current = OVERVIEW_TYPES.find(t => t.id === type) ?? OVERVIEW_TYPES[0];
 
@@ -772,11 +804,11 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
         { name: 'plc',          description: 'PLC data heartbeat',     mqttTopic: '', lastHeartbeat: fl.scripts?.plc.lastHeartbeat || '',         online: !!fl.scripts?.plc.online,         expectedInterval: 30 },
       ],
       plcData: {
-        head1: { head: 1, chargeState: fl.plcHeads[0]?.chargeState || 'Unknown', iRessState: 0, soc: fl.plcHeads[0]?.soc || 0, targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0, powerKw: fl.plcHeads[0]?.powerKw || 0, measuredVoltage: 0, measuredCurrent: 0, temp1Head: 0, temp2Head: 0, tempPowerModule: 0, fanStatus: 0, headError: 0, errorMessage: '', cpStatus: 0, activeMld: 0, insulationFault: 0, warningInsulation: 0, maxPower: 0, maxCurrent: 0, maxVoltage: 0, icp: 0, usl: 0, dynamicMaxCurrent: 0 },
-        head2: { head: 2, chargeState: fl.plcHeads[1]?.chargeState || 'Unknown', iRessState: 0, soc: fl.plcHeads[1]?.soc || 0, targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0, powerKw: fl.plcHeads[1]?.powerKw || 0, measuredVoltage: 0, measuredCurrent: 0, temp1Head: 0, temp2Head: 0, tempPowerModule: 0, fanStatus: 0, headError: 0, errorMessage: '', cpStatus: 0, activeMld: 0, insulationFault: 0, warningInsulation: 0, maxPower: 0, maxCurrent: 0, maxVoltage: 0, icp: 0, usl: 0, dynamicMaxCurrent: 0 },
+        head1: { head: 1, chargeState: fl.plcHeads[0]?.chargeState || NO_DATA.noStateField, iRessState: 0, soc: fl.plcHeads[0]?.soc || 0, targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0, powerKw: fl.plcHeads[0]?.powerKw || 0, measuredVoltage: 0, measuredCurrent: 0, temp1Head: 0, temp2Head: 0, tempPowerModule: fl.plcHeads[0]?.pmTempC ?? 0, fanStatus: 0, headError: 0, errorMessage: '', cpStatus: 0, activeMld: 0, insulationFault: 0, warningInsulation: 0, maxPower: 0, maxCurrent: 0, maxVoltage: 0, icp: 0, usl: 0, dynamicMaxCurrent: 0 },
+        head2: { head: 2, chargeState: fl.plcHeads[1]?.chargeState || NO_DATA.noStateField, iRessState: 0, soc: fl.plcHeads[1]?.soc || 0, targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0, powerKw: fl.plcHeads[1]?.powerKw || 0, measuredVoltage: 0, measuredCurrent: 0, temp1Head: 0, temp2Head: 0, tempPowerModule: fl.plcHeads[1]?.pmTempC ?? 0, fanStatus: 0, headError: 0, errorMessage: '', cpStatus: 0, activeMld: 0, insulationFault: 0, warningInsulation: 0, maxPower: 0, maxCurrent: 0, maxVoltage: 0, icp: 0, usl: 0, dynamicMaxCurrent: 0 },
         ambientTemp: 0, ambientHum: 0, ambientPressure: 0, pi5Temp: 0,
-        hmiStatus: 'Unknown', plc1Status: 'Unknown', plc2Status: 'Unknown',
-        lem1Status: 'Unknown', lem2Status: 'Unknown', fanStatus1_8: '0', timestamp: '',
+        hmiStatus: NO_DATA.notReported, plc1Status: NO_DATA.notReported, plc2Status: NO_DATA.notReported,
+        lem1Status: NO_DATA.notReported, lem2Status: NO_DATA.notReported, fanStatus1_8: '0', timestamp: '',
       },
     };
     // Attach stalled meta from fleet API (used by MeterCard)
@@ -790,8 +822,13 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
     return an.localeCompare(bn, undefined, { sensitivity: 'base', numeric: true });
   });
 
+  // Warranty: counted over the whole fleet (not the search result), like the other stat cards.
+  const isExpired = ({ station }: { station: Station }) =>
+    warrantyStatus(station.commissioningDate, station.warrantyYears).state === 'expired';
+  const expiredCount = allData.filter(isExpired).length;
+
   // Search filter — guard against missing fields from API
-  const filtered = search.trim() === ''
+  const searched = search.trim() === ''
     ? allData
     : allData.filter(({ station }) => {
         const q = search.toLowerCase();
@@ -802,6 +839,7 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
           (station.location    || '').toLowerCase().includes(q)
         );
       });
+  const filtered = expiredOnly ? searched.filter(isExpired) : searched;
 
   // Sort — page-specific "Problems First" criteria
   const sorted = sort === 'problems'
@@ -815,7 +853,10 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
             const exp = h.head === 1 ? (b.station.expectedPmHead1 ?? b.station.expectedPmPerHead) : (b.station.expectedPmHead2 ?? b.station.expectedPmPerHead);
             return s + Math.max(0, exp - h.pmCount);
           }, 0);
-          return missingB - missingA;  // most missing first
+          if (missingB !== missingA) return missingB - missingA;  // most missing first
+          const staleOf = (x: typeof a) => x.data.powerModuleHeads.filter(h => isPmStale(h.timestamp)).length;
+          if (staleOf(b) !== staleOf(a)) return staleOf(b) - staleOf(a);  // then heads with stale PM data
+          return STATUS_ORDER[deriveStatus(a.data)] - STATUS_ORDER[deriveStatus(b.data)];  // then offline / degraded
         }
         if (type === 'meter') {
           const headsA = a.station.chargerHeads || 2;
@@ -840,7 +881,7 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
             const ignoreHmi = (x.station.hmiBrand || 'Phoenix') === 'DWIN';
             const baseStatuses = ignoreHmi ? [ds.plc1, ds.plc2] : [ds.hmi, ds.plc1, ds.plc2];
             const allStatuses = ds.imd != null ? [...baseStatuses, ds.imd] : baseStatuses;
-            const inact = allStatuses.filter((s: string) => s !== 'Active' && s !== 'Unknown').length;
+            const inact = allStatuses.filter((s: string) => s !== 'Active' && !isNoDataState(s)).length;
             const temps = [ds.head1?.tempPos || 0, ds.head1?.tempNeg || 0,
                            ...(numHeads >= 2 ? [ds.head2?.tempPos || 0, ds.head2?.tempNeg || 0] : [])];
             return (ds.emergencyActive ? 1_000_000 : 0) + inact * 1000 + Math.max(...temps);
@@ -892,7 +933,7 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
       // A station is "normal" when EVERY head expected to have PMs is actually
       // reporting at least the expected count. Matches the FULL/INCOMPLETE
       // badge logic used in PowerModuleCard so the headline number and the
-      // card states can't disagree.
+      // card states can't disagree. (Stale heads are counted separately.)
       const normalSt = allData.filter(x => {
         const numHeads = x.station.chargerHeads || 2;
         const heads = x.data.powerModuleHeads.filter(h => h.head <= numHeads);
@@ -900,6 +941,10 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
           const exp = expFor(x.station, h.head);
           return exp > 0 && h.pmCount >= exp;
         });
+      }).length;
+      const staleSt = allData.filter(x => {
+        const numHeads = x.station.chargerHeads || 2;
+        return x.data.powerModuleHeads.some(h => h.head <= numHeads && isPmStale(h.timestamp));
       }).length;
 
       const offlinePmCount = allData.reduce((total, x) => {
@@ -912,10 +957,12 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
             return sum + Math.max(0, exp - h.pmCount);
           }, 0);
       }, 0);
-      const offlineSt = allData.filter(x => x.data.powerModuleHeads.every(h => !h.online)).length;
+      // Same heartbeat rule as the card's ONLINE / OFFLINE badge.
+      const offlineSt = allData.filter(x => deriveStatus(x.data) === 'offline').length;
       return [
         { label: 'Normal Stations',      value: `${normalSt}/${allData.length}`, color: ratioColor(normalSt, allData.length) },
         { label: 'Offline Power Module', value: offlinePmCount,                  color: offlinePmCount > 0 ? 'var(--error-text)' : 'var(--text-muted)' },
+        { label: 'Stale PM Data',        value: staleSt,                         color: staleSt > 0 ? 'var(--warn-text)' : 'var(--text-muted)' },
         { label: 'Station Offline',      value: offlineSt,                       color: offlineSt > 0 ? 'var(--error-text)' : 'var(--text-muted)' },
       ];
     }
@@ -964,7 +1011,7 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
         const ignoreHmi = (x.station.hmiBrand || 'Phoenix') === 'DWIN';
         const baseStatuses = ignoreHmi ? [ds.plc1, ds.plc2] : [ds.hmi, ds.plc1, ds.plc2];
         const allStatuses = ds.imd != null ? [...baseStatuses, ds.imd] : baseStatuses;
-        const inact = allStatuses.filter((s: string) => s !== 'Active' && s !== 'Unknown').length;
+        const inact = allStatuses.filter((s: string) => s !== 'Active' && !isNoDataState(s)).length;
         inactiveDevices += inact;
         if (ds.emergencyActive) emergencyCount++;
         const temps = [ds.head1?.tempPos || 0, ds.head1?.tempNeg || 0,
@@ -1052,22 +1099,42 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
         ))}
       </div>
 
-      {/* Stats */}
-      {stats.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
-          {stats.map(s => (
-            <div key={s.label} className="card" style={{ padding: '0.875rem' }}>
-              <div className="stat-value" style={{ color: s.color, fontSize: 22 }}>{s.value}</div>
-              <div className="stat-label">{s.label}</div>
+      {/* Stats — the last card ("หมดประกันแล้ว") is a toggle that filters the cards below */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
+        {stats.map(s => (
+          <div key={s.label} className="card" style={{ padding: '0.875rem' }}>
+            <div className="stat-value" style={{ color: s.color, fontSize: 22 }}>{s.value}</div>
+            <div className="stat-label">{s.label}</div>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="card"
+          aria-pressed={expiredOnly}
+          disabled={expiredCount === 0 && !expiredOnly}
+          onClick={() => setExpiredOnly(v => !v)}
+          title={expiredOnly ? 'แสดงทุกสถานี' : 'แสดงเฉพาะสถานีที่หมดประกันแล้ว'}
+          style={{
+            padding: '0.875rem', textAlign: 'left', font: 'inherit', color: 'inherit',
+            cursor: expiredCount === 0 && !expiredOnly ? 'default' : 'pointer',
+            borderColor: expiredOnly ? 'var(--error)' : undefined,
+            background: expiredOnly ? 'var(--error-bg)' : undefined,
+          }}
+        >
+          <div className="stat-value" style={{ color: expiredCount > 0 ? 'var(--error)' : 'var(--text-muted)', fontSize: 22 }}>{expiredCount}</div>
+          <div className="stat-label">หมดประกันแล้ว</div>
+          {(expiredCount > 0 || expiredOnly) && (
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+              {expiredOnly ? 'กดอีกครั้งเพื่อดูทั้งหมด' : 'กดเพื่อดูรายชื่อ'}
             </div>
-          ))}
-        </div>
-      )}
+          )}
+        </button>
+      </div>
 
       {/* No results — only show when not loading */}
       {sorted.length === 0 && !fleetLoading && (
         <div className="card" style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
-          {search.trim() ? `No stations match "${search}"` : 'No stations configured. Add one in Config.'}
+          {search.trim() ? `No stations match "${search}"${expiredOnly ? ' (หมดประกันแล้ว)' : ''}` : expiredOnly ? 'ไม่มีสถานีที่หมดประกันแล้ว' : 'No stations configured. Add one in Config.'}
         </div>
       )}
 

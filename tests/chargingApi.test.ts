@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NextRequest } from 'next/server';
 import { getExpectedCredentials, signToken, SESSION_COOKIE } from '../lib/auth';
+import { NO_DATA, cpUnmapped } from '../lib/noDataLabels';
 import { classifyState, headFlags, headFromPlc, stationHas, stationKw, summarizeStations, type ChargingHead, type ChargingStation } from '../lib/charging';
 
 type Doc = Record<string, unknown>;
@@ -56,6 +57,7 @@ test('classifyState groups the open-ended PLC states', () => {
   assert.equal(classifyState('Offline'), 'offline');
   assert.equal(classifyState('Unknown'), 'unknown');
   assert.equal(classifyState(''), 'unknown');
+  for (const s of [...Object.values(NO_DATA), cpUnmapped('state_x')]) assert.equal(classifyState(s), 'unknown', s);
 });
 
 test('headFlags does not repeat the state or the same fault twice', () => {
@@ -170,7 +172,7 @@ test('/api/charging: live heads from the PLC payload, Offline/Unknown when not l
     assert.equal(off.updatedAt, offlineSince.toISOString());
     assert.deepEqual(off.heads.map((h: Doc) => [h.state, h.soc, h.powerKw]), [['Offline', 0, 0], ['Offline', 0, 0]]);
 
-    assert.deepEqual(row('STALE').heads.map((h: Doc) => h.state), ['Unknown', 'Unknown']);
+    assert.deepEqual(row('STALE').heads.map((h: Doc) => h.state), [NO_DATA.plcStale, NO_DATA.plcStale]);
     assert.equal(row('SINGLE').heads.length, 1);
     assert.equal(row('SINGLE').status, 'online');  // no Pi5 → OCPP + router only
 

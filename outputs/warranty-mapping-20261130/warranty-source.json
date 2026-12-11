@@ -1,0 +1,2328 @@
+[
+ {
+  "sheetRow": 39,
+  "sheetName": "INV_2025 r39 EV150-25005 F1500425005",
+  "stationId": "7ELEVEN_BANKLANGMUEANG",
+  "commissioningDate": "2025-08-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 40,
+  "sheetName": "INV_2025 r40 EV150-25033 F1500425033",
+  "stationId": "7ELEVEN_LATPHRAO126",
+  "commissioningDate": "2025-08-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 62,
+  "sheetName": "INV_2025 r62 EV150-25039 F1500225011",
+  "stationId": "7ELEVEN_YAEKPINKLAO",
+  "commissioningDate": "2025-12-18",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 23,
+  "sheetName": "INV_2024 r23 EV150-24002 F1500324002",
+  "stationId": "AMPHAWA1",
+  "commissioningDate": "2024-04-01",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 45,
+  "sheetName": "INV_2024 r45 EV150-24020 F1500624013",
+  "stationId": "AYUTHAYA3",
+  "commissioningDate": "2024-07-15",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 58,
+  "sheetName": "INV_2024 r58 EV150-24058 F1500724021",
+  "stationId": "BANBUENG1",
+  "commissioningDate": "2024-07-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 49,
+  "sheetName": "INV_2024 r49 EV150-24017 F1500624038",
+  "stationId": "BANBUENG10",
+  "commissioningDate": "2024-07-17",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 56,
+  "sheetName": "INV_2024 r56 EV150-24050 F1500624035",
+  "stationId": "BANBUENG9",
+  "commissioningDate": "2024-07-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 155,
+  "sheetName": "INV_2024 r155 EV150-24054 F1500724005",
+  "stationId": "BANGBUATONG12",
+  "commissioningDate": "2024-12-16",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 156,
+  "sheetName": "INV_2024 r156 EV150-24069 F1500724003",
+  "stationId": "BANGBUATHONG4",
+  "commissioningDate": "2024-12-17",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 188,
+  "sheetName": "INV_2024 r188 EV120-24008 F1500624056",
+  "stationId": "BANGBUATHONG9",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 67,
+  "sheetName": "INV_2024 r67 EV150-24048 F1500624033",
+  "stationId": "BANGKHLA4",
+  "commissioningDate": "2024-08-08",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 241,
+  "sheetName": "INV_2024 r241 EV150-24106 F1500724028",
+  "stationId": "BANGKHUNTHIAN1",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "INV_2025 แถว 11 ลงซ้ำ วันที่ 2025-02-19; ในไฟล์เขียน \"EGAT ขอปิดงานเมื่อปลายเดือนธันวา 2567\""
+ },
+ {
+  "sheetRow": 192,
+  "sheetName": "INV_2024 r192 EV150-24122 F1501223005",
+  "stationId": "BANGLAMUUNG11",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 99,
+  "sheetName": "INV_2024 r99 EV150-24042 F1500624029",
+  "stationId": "BANGNATRAD1",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 186,
+  "sheetName": "INV_2024 r186 EV120-24007 F1500624054",
+  "stationId": "BANGNATRAD2",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 103,
+  "sheetName": "INV_2024 r103 EV150-24059 F1500724019",
+  "stationId": "BANGPAHAN",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 54,
+  "sheetName": "INV_2024 r54 EV150-24045 F1500624030",
+  "stationId": "BANGPAHAN4",
+  "commissioningDate": "2024-07-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 73,
+  "sheetName": "INV_2026 r73 EV150-25038 F1800625038",
+  "stationId": "BANGPAHAN42",
+  "commissioningDate": "2026-09-02",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2031-09-01 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ขาดเอกสาร Commissioniing Report / Out put งาน"
+ },
+ {
+  "sheetRow": 74,
+  "sheetName": "INV_2026 r74 EV150-25044 F1800625044",
+  "stationId": "BANGPAHAN43",
+  "commissioningDate": "2026-09-02",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2031-09-01 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ขาดเอกสาร Commissioniing Report / Out put งาน"
+ },
+ {
+  "sheetRow": 69,
+  "sheetName": "INV_2024 r69 EV150-24092 F1500824017",
+  "stationId": "BANGPAIN3",
+  "commissioningDate": "2024-08-20",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 190,
+  "sheetName": "INV_2024 r190 EV150-24103 F1500724027",
+  "stationId": "BANGPAKONG",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 59,
+  "sheetName": "INV_2024 r59 EV150-24035 F1500624037",
+  "stationId": "BANGPOKONG2",
+  "commissioningDate": "2024-07-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 57,
+  "sheetName": "INV_2024 r57 EV150-24034 F1500624036",
+  "stationId": "BANGPAKONG3",
+  "commissioningDate": "2024-07-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 60,
+  "sheetName": "INV_2024 r60 EV150-24064 F1500824028",
+  "stationId": "BANGPHRA2",
+  "commissioningDate": "2024-07-30",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 32,
+  "sheetName": "INV_2024 r32 EV150-24014 F1500624039",
+  "stationId": "BANGPHRA3",
+  "commissioningDate": "2024-06-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 46,
+  "sheetName": "INV_2025 r46 EV150-25032 F1500425032",
+  "stationId": "BANGPRA",
+  "commissioningDate": "2025-10-21",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 126,
+  "sheetName": "INV_2024 r126 EV150-24095 F1500824023",
+  "stationId": "BANKHAI5",
+  "commissioningDate": "2024-10-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 18,
+  "sheetName": "INV_2024 r18 EV150-23008 F1500224001",
+  "stationId": "BANNADOEM",
+  "commissioningDate": "2024-03-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 121,
+  "sheetName": "INV_2024 r121 EV150-24110 F1500724025",
+  "stationId": "BANPHOTPHISAI3",
+  "commissioningDate": "2024-10-17",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 194,
+  "sheetName": "INV_2024 r194 EV150-24123 F1500624053",
+  "stationId": "BANPO3",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 49,
+  "sheetName": "INV_2025 r49 EV150-25040 F1501224046",
+  "stationId": "BANTAI",
+  "commissioningDate": "2025-10-31",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 151,
+  "sheetName": "INV_2024 r151 EV150-24055 F1500724009",
+  "stationId": "BANTAK1",
+  "commissioningDate": "2024-12-05",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 53,
+  "sheetName": "INV_2025 r53 EV150-25001 F1501124003",
+  "stationId": "BDMS_PATTAYA",
+  "commissioningDate": "2025-10-31",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 85,
+  "sheetName": "INV_2026 r85 EV180-26006 F1800326006",
+  "stationId": "26006",
+  "commissioningDate": "2026-09-09",
+  "warrantyYears": 2,
+  "confidence": "medium",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-08 (ต่างจากที่ dashboard จะคำนวณ) | ผู้ใช้ยังไม่แน่ใจ — ใส่ serial 003→Gelephu, 004→Paro, 005→Kaja_Throm, 006→Changlimithang ตามลำดับ id | Remark: ออก Invoice นอกระบบไปแล้ว / Out put แล้ว / Post แล้ว"
+ },
+ {
+  "sheetRow": 82,
+  "sheetName": "INV_2026 r82 EV180-26003 F1800326003",
+  "stationId": "26003",
+  "commissioningDate": "2026-09-09",
+  "warrantyYears": 2,
+  "confidence": "medium",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-08 (ต่างจากที่ dashboard จะคำนวณ) | ผู้ใช้ยังไม่แน่ใจ — ใส่ serial 003→Gelephu, 004→Paro, 005→Kaja_Throm, 006→Changlimithang ตามลำดับ id | Remark: ออก Invoice นอกระบบไปแล้ว / Out put แล้ว / Post แล้ว"
+ },
+ {
+  "sheetRow": 84,
+  "sheetName": "INV_2026 r84 EV180-26005 F1800326005",
+  "stationId": "26005",
+  "commissioningDate": "2026-09-09",
+  "warrantyYears": 2,
+  "confidence": "medium",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-08 (ต่างจากที่ dashboard จะคำนวณ) | ผู้ใช้ยังไม่แน่ใจ — ใส่ serial 003→Gelephu, 004→Paro, 005→Kaja_Throm, 006→Changlimithang ตามลำดับ id | Remark: ออก Invoice นอกระบบไปแล้ว / Out put แล้ว / Post แล้ว"
+ },
+ {
+  "sheetRow": 83,
+  "sheetName": "INV_2026 r83 EV180-26004 F1800326004",
+  "stationId": "26004",
+  "commissioningDate": "2026-09-09",
+  "warrantyYears": 2,
+  "confidence": "medium",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-08 (ต่างจากที่ dashboard จะคำนวณ) | ผู้ใช้ยังไม่แน่ใจ — ใส่ serial 003→Gelephu, 004→Paro, 005→Kaja_Throm, 006→Changlimithang ตามลำดับ id | Remark: ออก Invoice นอกระบบไปแล้ว / Out put แล้ว / Post แล้ว"
+ },
+ {
+  "sheetRow": 43,
+  "sheetName": "INV_2025 r43 EV150-25019 F1500425019",
+  "stationId": "BOROM2",
+  "commissioningDate": "2025-10-04",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 6,
+  "sheetName": "INV_2025 r6 EV150-24126 F1500724038",
+  "stationId": "BUENGKUM3",
+  "commissioningDate": "2025-02-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 16,
+  "sheetName": "INV_2024 r16 EV150-24007 F15003240012",
+  "stationId": "CHACHOENGSAO10",
+  "commissioningDate": "2024-03-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 72,
+  "sheetName": "INV_2024 r72 EV150-24041 F1500624031",
+  "stationId": "CHACHOENGSAO9",
+  "commissioningDate": "2024-08-21",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 10,
+  "sheetName": "INV_2024 r10 EV150-23005 F1501223002",
+  "stationId": "CHALONGKRUNG1",
+  "commissioningDate": "2024-03-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 180,
+  "sheetName": "INV_2024 r180 EV150-24077 F1500824004",
+  "stationId": "CHALONGKRUNG2",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 111,
+  "sheetName": "INV_2024 r111 EV150-24068 F1500824021",
+  "stationId": "CHANTHABURI",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 163,
+  "sheetName": "INV_2024 r163 EV150-24139 F1501224005",
+  "stationId": "CHAROENRAT",
+  "commissioningDate": "2024-12-20",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 81,
+  "sheetName": "INV_2024 r81 EV150-24009 F1500624002",
+  "stationId": "CHATTURAT",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 168,
+  "sheetName": "INV_2024 r168 EV150-24119 F1500624058",
+  "stationId": "CHIANGMAI1",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 170,
+  "sheetName": "INV_2024 r170 EV150-24104 F1500724029",
+  "stationId": "CHIANGRAI7",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 7,
+  "sheetName": "INV_2024 r7 EV120-22001",
+  "stationId": "EDS_WANGNOI",
+  "commissioningDate": "2023-01-15",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 3,
+  "sheetName": "INV_2024 r3 EV060-23001",
+  "stationId": "EGCO",
+  "commissioningDate": "2023-12-15",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 95,
+  "sheetName": "INV_2026 r95 EV180-26007 F1800726007",
+  "stationId": "EVSPACENAKHONSITHAMMARAT1",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-28 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ลูกค้ามัดจำ 1,000,000 บาท / Out put แล้ว / Post แล้ว"
+ },
+ {
+  "sheetRow": 96,
+  "sheetName": "INV_2026 r96 EV180-26008 F1800726008",
+  "stationId": "EVSPACENAKHONSITHAMMARAT2",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-28 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 97,
+  "sheetName": "INV_2026 r97 EV180-26009 F1800726009",
+  "stationId": "EVSPACENAKHONSITHAMMARAT3",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-28 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 98,
+  "sheetName": "INV_2026 r98 EV180-26010 F1800726010",
+  "stationId": "EVSPACENAKHONSITHAMMARAT4",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-28 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 99,
+  "sheetName": "INV_2026 r99 EV180-26011 F1800726011",
+  "stationId": "EVSPACENAKHONSITHAMMARAT5",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-28 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 228,
+  "sheetName": "INV_2024 r228 EV150-24118 F1500724023",
+  "stationId": "HANGCHAT2",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 40,
+  "sheetName": "INV_2024 r40 EV150-24037 F1500624021",
+  "stationId": "HANGDONG7",
+  "commissioningDate": "2024-07-01",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 13,
+  "sheetName": "INV_2026 r13 EV150-25054 F1500125054",
+  "stationId": "HOMEPRO_HATYAI1",
+  "commissioningDate": "2026-04-03",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2031-04-10 (ต่างจากที่ dashboard จะคำนวณ) | Remark: Commissioning ไม่ผ่านเลยต้องไปปลายเดือน"
+ },
+ {
+  "sheetRow": 55,
+  "sheetName": "INV_2025 r55 EV150-25020 F1500324002",
+  "stationId": "HOMEPRO_LATKRABANG",
+  "commissioningDate": "2025-11-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 15,
+  "sheetName": "INV_2026 r15 EV150-25021 F1500425004",
+  "stationId": "HOMEPRO_NAKHONRATCHASIMA1",
+  "commissioningDate": "2026-04-20",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2031-04-27 (ต่างจากที่ dashboard จะคำนวณ) | Remark: สถานีก่อสร้างเสร็จล่าช้า"
+ },
+ {
+  "sheetRow": 16,
+  "sheetName": "INV_2026 r16 EV150-25029 F1500425006",
+  "stationId": "HOMEPRO_SUKHOTHAI1",
+  "commissioningDate": "2026-04-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2031-05-06 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ผรม.ทำเครื่องชำรุด"
+ },
+ {
+  "sheetRow": 85,
+  "sheetName": "INV_2024 r85 EV120-24003 F1500624008",
+  "stationId": "HUAIPHUENG",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 44,
+  "sheetName": "INV_2025 r44 EV150-25006 F1500425013",
+  "stationId": "IMPACTNOVOTEL",
+  "commissioningDate": "2025-10-14",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 25,
+  "sheetName": "INV_2024 r25 EV120-24002 F1200224003",
+  "stationId": "JPARK1",
+  "commissioningDate": "2024-04-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 75,
+  "sheetName": "INV_2026 r75 EV120-26021 F1200826021",
+  "stationId": "JUNJIRA1",
+  "commissioningDate": "2026-09-04",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-03 (ต่างจากที่ dashboard จะคำนวณ) | Remark: Complete"
+ },
+ {
+  "sheetRow": 75,
+  "sheetName": "INV_2026 r75 EV120-26021 F1200826021",
+  "stationId": "JUNJIRA2",
+  "commissioningDate": "2026-09-04",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-03 (ต่างจากที่ dashboard จะคำนวณ) | Remark: Complete"
+ },
+ {
+  "sheetRow": 75,
+  "sheetName": "INV_2026 r75 EV120-26021 F1200826021",
+  "stationId": "JUNJIRA3",
+  "commissioningDate": "2026-09-04",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-03 (ต่างจากที่ dashboard จะคำนวณ) | Remark: Complete"
+ },
+ {
+  "sheetRow": 174,
+  "sheetName": "INV_2024 r174 EV120-24009 F1500624055",
+  "stationId": "KABINBURI7",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 176,
+  "sheetName": "INV_2024 r176 EV150-24116 F1500624059",
+  "stationId": "KABINBURI9",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 172,
+  "sheetName": "INV_2024 r172 EV150-24105 F1500624060",
+  "stationId": "KAENGKHOI2",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 230,
+  "sheetName": "INV_2024 r230 EV150-24127 F1500724037",
+  "stationId": "KAMPHAENGPHET",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: เปลี่ยนจาก PO. 37 เป็น PO. 60 ea"
+ },
+ {
+  "sheetRow": 178,
+  "sheetName": "INV_2024 r178 EV150-24133 F1500724004",
+  "stationId": "KAMPHAENGPHET2",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 79,
+  "sheetName": "INV_2024 r79 EV150-24051 F1500724006",
+  "stationId": "KANCHANAPISEK1",
+  "commissioningDate": "2024-09-30",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 80,
+  "sheetName": "INV_2024 r80 EV150-24040 F1500624042",
+  "stationId": "KANCHANAPISEK2",
+  "commissioningDate": "2024-10-07",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 63,
+  "sheetName": "INV_2024 r63 EV150-24029 F1500724018",
+  "stationId": "KHAOKHANSONG",
+  "commissioningDate": "2024-08-06",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 48,
+  "sheetName": "INV_2025 r48 EV150-25016 F1500425016",
+  "stationId": "KHAOYOI",
+  "commissioningDate": "2025-10-31",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 15,
+  "sheetName": "INV_2025 r15 EV150-24141 F1501224003",
+  "stationId": "KINGKAEW2",
+  "commissioningDate": "2025-02-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 68,
+  "sheetName": "INV_2024 r68 EV150-24057 F1500724022",
+  "stationId": "KLAENG11",
+  "commissioningDate": "2024-08-08",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 14,
+  "sheetName": "INV_2024 r14 EV150-24005 F1500324001",
+  "stationId": "KLAENG12",
+  "commissioningDate": "2024-03-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 134,
+  "sheetName": "INV_2024 r134 EV150-24079 F1500824005",
+  "stationId": "KLONG4",
+  "commissioningDate": "2024-11-19",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 77,
+  "sheetName": "INV_2024 r77 EV150-24028 F1500824029",
+  "stationId": "KLONGLUANG10",
+  "commissioningDate": "2024-09-24",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 46,
+  "sheetName": "INV_2024 r46 EV150-24016 F1500624011",
+  "stationId": "KLONGLUANG3",
+  "commissioningDate": "2024-07-15",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 48,
+  "sheetName": "INV_2024 r48 EV150-24032 F1500624019",
+  "stationId": "KLONGLUANG4",
+  "commissioningDate": "2024-07-16",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 35,
+  "sheetName": "INV_2024 r35 EV150-24036 F1500624026",
+  "stationId": "KHLONGLUANG6",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 36,
+  "sheetName": "INV_2024 r36 EV150-24023 F1500624040",
+  "stationId": "KROKPHRA2",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 52,
+  "sheetName": "INV_2024 r52 EV150-24063 F1500624043",
+  "stationId": "KRUNGTHEPKREETHA2",
+  "commissioningDate": "2024-07-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 15,
+  "sheetName": "INV_2024 r15 EV150-23009 F1500224002",
+  "stationId": "KUIBURI",
+  "commissioningDate": "2024-03-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 14,
+  "sheetName": "INV_2025 r14 EV150-24102 F1201224001",
+  "stationId": "KUNGPHATTHANA",
+  "commissioningDate": "2025-02-25",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 212,
+  "sheetName": "INV_2024 r212 EV150-24108 F1500824016",
+  "stationId": "LAMAE3",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 216,
+  "sheetName": "INV_2024 r216 EV150-24135 F1500724033",
+  "stationId": "LAMLUKKA8",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 21,
+  "sheetName": "INV_2024 r21 EV150-24001 F1500224003",
+  "stationId": "LAMPHUN2",
+  "commissioningDate": "2024-03-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 109,
+  "sheetName": "INV_2026 r109 EV150-24150 FD1800924150",
+  "stationId": "LTK1",
+  "commissioningDate": "2026-10-15",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2031-10-22 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 214,
+  "sheetName": "INV_2024 r214 EV150-24085-1 F1500824006",
+  "stationId": "LATKRABANG6",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 154,
+  "sheetName": "INV_2024 r154 EV150-24097 F1500824014",
+  "stationId": "LATLUMKAEO6",
+  "commissioningDate": "2024-12-14",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 29,
+  "sheetName": "INV_2025 r29 EV150-25007 F1800425007",
+  "stationId": "LATPHRAOWANGHIN1",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 30,
+  "sheetName": "INV_2025 r30 EV150-25008 F1800425008",
+  "stationId": "LATPHRAOWANGHIN2",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 31,
+  "sheetName": "INV_2025 r31 EV150-25009 F1800425009",
+  "stationId": "LATPHRAOWANGHIN3",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 32,
+  "sheetName": "INV_2025 r32 EV150-25025 F1800425025",
+  "stationId": "LATPHRAOWANGHIN4",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 33,
+  "sheetName": "INV_2025 r33 EV150-25026 F1800425010",
+  "stationId": "LATPHRAOWANGHIN5",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 145,
+  "sheetName": "INV_2024 r145 EV150-24056 F1500724001",
+  "stationId": "LATPLADUK2",
+  "commissioningDate": "2024-11-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 66,
+  "sheetName": "INV_2024 r66 EV150-24060 F1500724017",
+  "stationId": "LIANGMUANGCHON1",
+  "commissioningDate": "2024-08-08",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 146,
+  "sheetName": "INV_2024 r146 EV150-24052 F1500724008",
+  "stationId": "MAECHAN",
+  "commissioningDate": "2024-12-01",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 91,
+  "sheetName": "INV_2024 r91 EV150-24012 F1500624005",
+  "stationId": "MAHASARAKHAM",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 73,
+  "sheetName": "INV_2024 r73 EV150-24066 F1800824001",
+  "stationId": "MAHASARAKHAM1",
+  "commissioningDate": "2024-08-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 74,
+  "sheetName": "INV_2024 r74 EV150-24086 F1800824002",
+  "stationId": "MAHASARAKHAM2",
+  "commissioningDate": "2024-08-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 141,
+  "sheetName": "INV_2024 r141 EV150-24084 F1500724010",
+  "stationId": "MANOROM2",
+  "commissioningDate": "2024-11-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 11,
+  "sheetName": "INV_2024 r11 EV120-23001 F1200124001",
+  "stationId": "MUKDAHAN1",
+  "commissioningDate": "2024-03-13",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 25,
+  "sheetName": "INV_2025 r25 EV150-25011 F1500225004",
+  "stationId": "NAKHONCHAISI11_1",
+  "commissioningDate": "2025-06-04",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 27,
+  "sheetName": "INV_2025 r27 EV150-25013 F1500225005",
+  "stationId": "NAKHONCHAISI11_2",
+  "commissioningDate": "2025-06-04",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 28,
+  "sheetName": "INV_2025 r28 EV150-25014 F1500225006",
+  "stationId": "NAKHONCHAISI11_3",
+  "commissioningDate": "2025-06-04",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 135,
+  "sheetName": "INV_2024 r135 EV150-24098 F1500824015",
+  "stationId": "NAKHONLUANG4",
+  "commissioningDate": "2024-11-20",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: Open end in 7 orders PO. 37 ea"
+ },
+ {
+  "sheetRow": 113,
+  "sheetName": "INV_2024 r113 EV150-24090 F1500824002",
+  "stationId": "NAKHONPATHOM9",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 184,
+  "sheetName": "INV_2024 r184 EV150-24136 F1500724035",
+  "stationId": "NAKHONRATCHASIMA12",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 71,
+  "sheetName": "INV_2024 r71 EV150-24018 F1500624012",
+  "stationId": "NAKHONRATCHASIMA8",
+  "commissioningDate": "2024-08-21",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 17,
+  "sheetName": "INV_2024 r17 EV150-24003 F1500224005",
+  "stationId": "NAKHONSAWAN2",
+  "commissioningDate": "2024-03-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 83,
+  "sheetName": "INV_2024 r83 EV150-24010 F1500624003",
+  "stationId": "NAMPHONG",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 6,
+  "sheetName": "INV_2026 r6 EV150-25002 F1800925002",
+  "stationId": "NP1",
+  "commissioningDate": "2026-02-11",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 117,
+  "sheetName": "INV_2024 r117 EV150-24030 F1500724013",
+  "stationId": "NHAO",
+  "commissioningDate": "2024-10-16",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 50,
+  "sheetName": "INV_2024 r50 EV150-24039 F1500624028",
+  "stationId": "NIKOMPATTANA5",
+  "commissioningDate": "2024-07-18",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 37,
+  "sheetName": "INV_2024 r37 EV150-24027 F1500624041",
+  "stationId": "NIMITMAI2",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 87,
+  "sheetName": "INV_2024 r87 EV120-24005 F1500624009",
+  "stationId": "NONGBUNMAK2",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 105,
+  "sheetName": "INV_2024 r105 EV150-24082 F1500724016",
+  "stationId": "NONGKHAE",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 44,
+  "sheetName": "INV_2024 r44 EV150-24043 F1500624014",
+  "stationId": "NONGKHAE5",
+  "commissioningDate": "2024-07-15",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 243,
+  "sheetName": "INV_2024 r243 EV150-24109 F1500724026",
+  "stationId": "NONGKHAEM",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "INV_2025 แถว 10 ลงซ้ำ วันที่ 2025-02-19"
+ },
+ {
+  "sheetRow": 226,
+  "sheetName": "INV_2024 r226 EV150-24132 F1500624050",
+  "stationId": "NONGKI",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 224,
+  "sheetName": "INV_2024 r224 EV150-24112 F1500624044",
+  "stationId": "NONGRUEA4",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 93,
+  "sheetName": "INV_2024 r93 EV150-24015 F1500624006",
+  "stationId": "NONSUNG3",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 19,
+  "sheetName": "INV_2025 r19 EV150-24142 F1501224008",
+  "stationId": "NONTHABURIBRIDGE",
+  "commissioningDate": "2025-03-03",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 12,
+  "sheetName": "INV_2024 r12 EV120-24001 F1200224002",
+  "stationId": "PAI1_SILHOUETTE",
+  "commissioningDate": "2024-05-08",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 140,
+  "sheetName": "INV_2024 r140 EV150-24075 F1500824011",
+  "stationId": "PAIN1",
+  "commissioningDate": "2024-11-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: เปลี่ยนจาก PO. 23 เป็น PO. 37 ea"
+ },
+ {
+  "sheetRow": 20,
+  "sheetName": "INV_2024 r20 EV150-24004 F1500224006",
+  "stationId": "PAKCHONG2",
+  "commissioningDate": "2024-03-31",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 45,
+  "sheetName": "INV_2025 r45 EV150-25034 F1500425034",
+  "stationId": "PAKCHONG3",
+  "commissioningDate": "2025-10-17",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 202,
+  "sheetName": "INV_2024 r202 EV150-24113 F1500624062",
+  "stationId": "PAKCHONG5",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 19,
+  "sheetName": "INV_2024 r19 EV150-23004 F1500124001",
+  "stationId": "PAKTHONGCHAI2",
+  "commissioningDate": "2024-03-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 64,
+  "sheetName": "INV_2024 r64 EV150-24065 F1500824030",
+  "stationId": "PHANATNIKHOM3",
+  "commissioningDate": "2024-08-06",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 115,
+  "sheetName": "INV_2024 r115 EV150-24091 F1500824025",
+  "stationId": "PHANATNIKHOM7",
+  "commissioningDate": "2024-10-15",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 65,
+  "sheetName": "INV_2024 r65 EV150-24038 F1500624027",
+  "stationId": "PHANOMSARAKHAM2",
+  "commissioningDate": "2024-08-07",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 75,
+  "sheetName": "INV_2024 r75 EV150-24047 F1500624032",
+  "stationId": "PHANTHONG3",
+  "commissioningDate": "2024-09-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 107,
+  "sheetName": "INV_2024 r107 EV150-24083 F1500724020",
+  "stationId": "PHATTHANANIKHOM1",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 208,
+  "sheetName": "INV_2024 r208 EV120-24010 F1500624057",
+  "stationId": "PHATTHANANIKHOM2",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 47,
+  "sheetName": "INV_2025 r47 EV150-25017 F1500425017",
+  "stationId": "PHAYUHAKHIRI2",
+  "commissioningDate": "2025-10-24",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 119,
+  "sheetName": "INV_2024 r119 EV150-24072 F1500724012",
+  "stationId": "PHETCHABUN1",
+  "commissioningDate": "2024-10-16",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 51,
+  "sheetName": "INV_2024 r51 EV150-24024 F1500624015",
+  "stationId": "PHITSANULOK3",
+  "commissioningDate": "2024-07-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 122,
+  "sheetName": "INV_2024 r122 EV150-24100 F1500824012",
+  "stationId": "PHITSANULOK5",
+  "commissioningDate": "2024-10-18",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 90,
+  "sheetName": "INV_2026 r90 EV240-26003 F2400826003",
+  "stationId": "PHRAE1240",
+  "commissioningDate": "2026-09-19",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-18 (ต่างจากที่ dashboard จะคำนวณ) | Remark: Out put แล้ว / Post แล้ว"
+ },
+ {
+  "sheetRow": 91,
+  "sheetName": "INV_2026 r91 EV240-26004 F2400826004",
+  "stationId": "PHRAE2240",
+  "commissioningDate": "2026-09-19",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-09-18 (ต่างจากที่ dashboard จะคำนวณ) | Remark: Out put แล้ว / Post แล้ว"
+ },
+ {
+  "sheetRow": 61,
+  "sheetName": "INV_2025 r61 EV150-25036 F1801225036",
+  "stationId": "PHRAE1",
+  "commissioningDate": "2025-12-18",
+  "warrantyYears": 2.5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 12,
+  "sheetName": "INV_2025 r12 EV150-24140 F1501224009",
+  "stationId": "PHRAEKKASA",
+  "commissioningDate": "2025-02-19",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 6,
+  "sheetName": "INV_2024 r6 EV150-23006 F1501223001",
+  "stationId": "PHRATEP1",
+  "commissioningDate": "2023-12-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 130,
+  "sheetName": "INV_2024 r130 EV150-24089 F1500824020",
+  "stationId": "PHROMBURI2",
+  "commissioningDate": "2024-10-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 31,
+  "sheetName": "INV_2024 r31 EV150-24025 F1500624016",
+  "stationId": "PHROMPHIRAM6",
+  "commissioningDate": "2024-06-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 17,
+  "sheetName": "INV_2025 r17 EV150-24124 F1500724032",
+  "stationId": "PHUTTHAMONTHON3",
+  "commissioningDate": "2025-03-01",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 210,
+  "sheetName": "INV_2024 r210 EV150-24125 F1500724031",
+  "stationId": "PHUTTHAMONTHON4",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 38,
+  "sheetName": "INV_2024 r38 EV120-24004 F1500624017",
+  "stationId": "PHUTTHAMONTHON5",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 198,
+  "sheetName": "INV_2024 r198 EV150-24128 F1500724036",
+  "stationId": "PRANBURI2",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 200,
+  "sheetName": "INV_2024 r200 EV150-24107 F1500724024",
+  "stationId": "PRASAT6",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 196,
+  "sheetName": "INV_2024 r196 EV150-24143 F1501124008",
+  "stationId": "PRAWET4",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 204,
+  "sheetName": "INV_2024 r204 EV150-24111 F1500324003",
+  "stationId": "RAMA2KM26",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 206,
+  "sheetName": "INV_2024 r206 EV150-24134 F1500724034",
+  "stationId": "RAMA2KM53",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 159,
+  "sheetName": "INV_2024 r159 EV150-24087-1 F1500824007",
+  "stationId": "RAMINTHRA40",
+  "commissioningDate": "2024-12-18",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 4,
+  "sheetName": "INV_2026 r4 EV180-26001 F1800126001",
+  "stationId": "RANONG1",
+  "commissioningDate": "2026-01-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 78,
+  "sheetName": "INV_2024 r78 EV150-24094 F1500824009",
+  "stationId": "RATCHABURI7",
+  "commissioningDate": "2024-09-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 162,
+  "sheetName": "INV_2024 r162 EV150-24053 F1500724002",
+  "stationId": "RATCHAPHRUEK",
+  "commissioningDate": "2024-12-19",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 239,
+  "sheetName": "INV_2024 r239 EV150-24117 F1500624047",
+  "stationId": "SAMKHOK3",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 143,
+  "sheetName": "INV_2024 r143 EV150-24067 F1500824022",
+  "stationId": "SAMROIYOT1",
+  "commissioningDate": "2024-11-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 160,
+  "sheetName": "INV_2024 r160 EV150-24093 F1500824008",
+  "stationId": "SAMUTPRAKAN2",
+  "commissioningDate": "2024-12-18",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 76,
+  "sheetName": "INV_2024 r76 EV150-24101 F1500824013",
+  "stationId": "SAMUTPRAKAN5",
+  "commissioningDate": "2024-09-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 220,
+  "sheetName": "INV_2024 r220 EV150-24114 F1500624052",
+  "stationId": "SAMUTSONGKHRAM4",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 39,
+  "sheetName": "INV_2024 r39 EV150-24019 F1500624022",
+  "stationId": "SANKAMPHAENG6",
+  "commissioningDate": "2024-06-30",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 24,
+  "sheetName": "INV_2024 r24 EV150-23007 F1500124002",
+  "stationId": "SANSAI4",
+  "commissioningDate": "2024-04-08",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 123,
+  "sheetName": "INV_2024 r123 EV150-24071 F1500724007",
+  "stationId": "SAPHANSUNG",
+  "commissioningDate": "2024-10-22",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 33,
+  "sheetName": "INV_2024 r33 EV150-24026 F1500624024",
+  "stationId": "SARAPHI2",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 89,
+  "sheetName": "INV_2024 r89 EV150-24011 F1500624004",
+  "stationId": "SIKHIO1",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 70,
+  "sheetName": "INV_2024 r70 EV150-24061 F1500824018",
+  "stationId": "SIKHIO6",
+  "commissioningDate": "2024-08-20",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 62,
+  "sheetName": "INV_2024 r62 EV150-24080 F1500724015",
+  "stationId": "SIRACHA7",
+  "commissioningDate": "2024-08-06",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 61,
+  "sheetName": "INV_2024 r61 EV150-24070 F1500724014",
+  "stationId": "SIRACHA8",
+  "commissioningDate": "2024-07-30",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 36,
+  "sheetName": "INV_2025 r36 EV150-25010 F1800425026",
+  "stationId": "SIRIBAIBUN1",
+  "commissioningDate": "2025-07-22",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: มี 3 สถานี Commissioing ก่อนหน้านี้"
+ },
+ {
+  "sheetRow": 37,
+  "sheetName": "INV_2025 r37 EV150-25012 F1800425012",
+  "stationId": "SIRIBAIBUN2",
+  "commissioningDate": "2025-07-22",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 8,
+  "sheetName": "INV_2026 r8 EV150-24149 F1800925149",
+  "stationId": "SRT1",
+  "commissioningDate": "2026-02-12",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 60,
+  "sheetName": "INV_2026 r60 EV120-26013 F1200726013",
+  "stationId": null,
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)",
+  "matchDisplayName": "SKY Srinakharin(ตู้1)"
+ },
+ {
+  "sheetRow": 61,
+  "sheetName": "INV_2026 r61 EV120-26014 F1200726014",
+  "stationId": null,
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)",
+  "matchDisplayName": "SKY Srinakharin(ตู้2)"
+ },
+ {
+  "sheetRow": 22,
+  "sheetName": "INV_2026 r22 EV120-26001 F1200326001",
+  "stationId": "BKN1",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-04-29 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ลบจากราคาเต็ม 75,700.93 บาท = 302,803.74"
+ },
+ {
+  "sheetRow": 22,
+  "sheetName": "INV_2026 r22 EV120-26001 F1200326001",
+  "stationId": "BKN2",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-04-29 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ลบจากราคาเต็ม 75,700.93 บาท = 302,803.74"
+ },
+ {
+  "sheetRow": 22,
+  "sheetName": "INV_2026 r22 EV120-26001 F1200326001",
+  "stationId": "BKN3",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-04-29 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ลบจากราคาเต็ม 75,700.93 บาท = 302,803.74"
+ },
+ {
+  "sheetRow": 22,
+  "sheetName": "INV_2026 r22 EV120-26001 F1200326001",
+  "stationId": "BKN4",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-04-29 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ลบจากราคาเต็ม 75,700.93 บาท = 302,803.74"
+ },
+ {
+  "sheetRow": 22,
+  "sheetName": "INV_2026 r22 EV120-26001 F1200326001",
+  "stationId": "BKN5",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-04-29 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ลบจากราคาเต็ม 75,700.93 บาท = 302,803.74"
+ },
+ {
+  "sheetRow": 22,
+  "sheetName": "INV_2026 r22 EV120-26001 F1200326001",
+  "stationId": "BKN6",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-04-29 (ต่างจากที่ dashboard จะคำนวณ) | Remark: ลบจากราคาเต็ม 75,700.93 บาท = 302,803.74"
+ },
+ {
+  "sheetRow": 52,
+  "sheetName": "INV_2026 r52 EV120-26007 F1200626007",
+  "stationId": "SKYCHUMPOHON1",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 53,
+  "sheetName": "INV_2026 r53 EV120-26008 F1200626008",
+  "stationId": "SKYCHUMPOHON2",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 54,
+  "sheetName": "INV_2026 r54 EV120-26011 F1200626011",
+  "stationId": "SKYCHUMPOHON3",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 55,
+  "sheetName": "INV_2026 r55 EV120-26012 F1200626012",
+  "stationId": "SKYCHUMPOHON4",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 56,
+  "sheetName": "INV_2026 r56 EV120-26009 F1200626009",
+  "stationId": "SKYEARLYBIRD1",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 57,
+  "sheetName": "INV_2026 r57 EV120-26010 F1200626010",
+  "stationId": "SKYEARLYBIRD2",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 58,
+  "sheetName": "INV_2026 r58 EV120-26019 F1200726019",
+  "stationId": "SKYPHRAEKSA1",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 59,
+  "sheetName": "INV_2026 r59 EV120-26020 F1200726020",
+  "stationId": "SKYPHRAEKSA2",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-29 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 62,
+  "sheetName": "INV_2026 r62 EV120-26015 F1200726015",
+  "stationId": null,
+  "commissioningDate": "2026-07-31",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-30 (ต่างจากที่ dashboard จะคำนวณ)",
+  "matchDisplayName": "SKY_Rattanathibet1(ตู้1)"
+ },
+ {
+  "sheetRow": 63,
+  "sheetName": "INV_2026 r63 EV120-26016 F1200726016",
+  "stationId": null,
+  "commissioningDate": "2026-07-31",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-30 (ต่างจากที่ dashboard จะคำนวณ)",
+  "matchDisplayName": "SKY_Rattanathibet1(ตู้2)"
+ },
+ {
+  "sheetRow": 64,
+  "sheetName": "INV_2026 r64 EV120-26017 F1200726017",
+  "stationId": null,
+  "commissioningDate": "2026-07-31",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-30 (ต่างจากที่ dashboard จะคำนวณ)",
+  "matchDisplayName": "SKY_Rattanathibet2(ตู้1)"
+ },
+ {
+  "sheetRow": 65,
+  "sheetName": "INV_2026 r65 EV120-26018 F1200726018",
+  "stationId": null,
+  "commissioningDate": "2026-07-31",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-07-30 (ต่างจากที่ dashboard จะคำนวณ)",
+  "matchDisplayName": "SKY_Rattanathibet2(ตู้2)"
+ },
+ {
+  "sheetRow": 41,
+  "sheetName": "INV_2024 r41 EV120-24006 F1500624023",
+  "stationId": "SOPPRAP",
+  "commissioningDate": "2024-07-03",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 4,
+  "sheetName": "INV_2024 r4 EV150-22002",
+  "stationId": "SNR1",
+  "commissioningDate": "2023-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 68,
+  "sheetName": "INV_2026 r68 EV150-26004 F1500726004",
+  "stationId": "BKNPATTANA1",
+  "commissioningDate": "2026-08-11",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-08-10 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 69,
+  "sheetName": "INV_2026 r69 EV150-26005 F1500726005",
+  "stationId": "BKNPATTANA2",
+  "commissioningDate": "2026-08-11",
+  "warrantyYears": 2,
+  "confidence": "high",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2028-08-10 (ต่างจากที่ dashboard จะคำนวณ)"
+ },
+ {
+  "sheetRow": 222,
+  "sheetName": "INV_2024 r222 EV150-24120 F1500624049",
+  "stationId": "SUWINTHAWONKM28",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 132,
+  "sheetName": "INV_2024 r132 EV150-24088 F1500824026",
+  "stationId": "SWANGWEERAWONG",
+  "commissioningDate": "2024-11-15",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: เปลี่ยนจากอุบลราชธานี 3 เนื่องจากเจ้าของปั๊มไม่ยินยอมให้ติดตั้งตู้ EV Charger"
+ },
+ {
+  "sheetRow": 41,
+  "sheetName": "INV_2025 r41 EV030-25001 F0300825001",
+  "stationId": "TACT30KW",
+  "commissioningDate": "2025-08-28",
+  "warrantyYears": 1,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 166,
+  "sheetName": "INV_2024 r166 EV150-24121 F1500624045",
+  "stationId": "TAK",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": "Remark: เปลี่ยนจาก PO. 37 เป็น PO. 60 ea"
+ },
+ {
+  "sheetRow": 153,
+  "sheetName": "INV_2024 r153 EV150-24115 F1500624061",
+  "stationId": "TAK2",
+  "commissioningDate": "2024-12-06",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 109,
+  "sheetName": "INV_2024 r109 EV150-24096 F1500824024",
+  "stationId": "TAPHONG3",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 165,
+  "sheetName": "INV_2024 r165 EV150-24137 F1501224004",
+  "stationId": "TASAI2",
+  "commissioningDate": "2024-12-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 149,
+  "sheetName": "INV_2024 r149 EV150-24081 F1500824027",
+  "stationId": "THAMAKA3",
+  "commissioningDate": "2024-12-04",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 13,
+  "sheetName": "INV_2024 r13 EV150-23003 F1501223004",
+  "stationId": "THANONCHAN",
+  "commissioningDate": "2024-03-21",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 8,
+  "sheetName": "INV_2025 r8 EV150-24130 F1501224002",
+  "stationId": "THANONCHAOKHUNTHAHAN3",
+  "commissioningDate": "2025-02-13",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 242,
+  "sheetName": "INV_2024 r242 EV150-24076 F1500824010",
+  "stationId": "THANONPHUTTHABUCHA1",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 139,
+  "sheetName": "INV_2024 r139 EV150-24078 F1500824019",
+  "stationId": "THANONRATUTHIT2",
+  "commissioningDate": "2024-11-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 55,
+  "sheetName": "INV_2024 r55 EV150-24049 F1500624034",
+  "stationId": "THANONSUKPRAYU1",
+  "commissioningDate": "2024-07-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 164,
+  "sheetName": "INV_2024 r164 EV150-24074 F1500824003",
+  "stationId": "THEPHARAK2",
+  "commissioningDate": "2024-12-20",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 23,
+  "sheetName": "INV_2025 r23 EV150-24138 F1501224006",
+  "stationId": "THEPHARAK4",
+  "commissioningDate": "2025-04-03",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 34,
+  "sheetName": "INV_2024 r34 EV150-24013 F1500624020",
+  "stationId": "THOEN3",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 182,
+  "sheetName": "INV_2024 r182 EV150-24099 F1500624048",
+  "stationId": "THUNGTAKO1",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 101,
+  "sheetName": "INV_2024 r101 EV150-24008 F1500624001",
+  "stationId": "UDONTHANI",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 47,
+  "sheetName": "INV_2024 r47 EV150-24031 F1500624018",
+  "stationId": "UTHAI",
+  "commissioningDate": "2024-07-16",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 53,
+  "sheetName": "INV_2024 r53 EV150-24033 F1500624046",
+  "stationId": "UTTARADIT",
+  "commissioningDate": "2024-07-24",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 50,
+  "sheetName": "INV_2025 r50 EV150-24148 F1501224001",
+  "stationId": "VRK1",
+  "commissioningDate": "2025-10-31",
+  "warrantyYears": 5,
+  "confidence": "medium",
+  "action": "apply",
+  "note": "ผู้ใช้ยังไม่แน่ใจ — ใส่ตามลำดับเวลา (2025=Dam1, 2026=Dam2) | Remark: ติดตั้งทดแทน"
+ },
+ {
+  "sheetRow": 12,
+  "sheetName": "INV_2026 r12 EV150-24151 F1800925151",
+  "stationId": "VRK",
+  "commissioningDate": "2026-04-01",
+  "warrantyYears": 5,
+  "confidence": "medium",
+  "action": "apply",
+  "note": "วันหมดประกันในไฟล์ = 2031-04-08 (ต่างจากที่ dashboard จะคำนวณ) | ผู้ใช้ยังไม่แน่ใจ — ใส่ตามลำดับเวลา | Remark: Commissioning ไม่ผ่านเลยต้องไปปลายเดือน"
+ },
+ {
+  "sheetRow": 5,
+  "sheetName": "INV_2024 r5 EV150-23002 F1501223003",
+  "stationId": "VIBHAVADIRANGSIT1",
+  "commissioningDate": "2023-12-28",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 124,
+  "sheetName": "INV_2024 r124 EV150-24073 F1500724011",
+  "stationId": "WACHIRABARAMI1",
+  "commissioningDate": "2024-10-23",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 218,
+  "sheetName": "INV_2024 r218 EV150-24131 F1500624025",
+  "stationId": "WANGNOI3",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 95,
+  "sheetName": "INV_2024 r95 EV150-24021 F1500624010",
+  "stationId": "WANGNOI4",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 128,
+  "sheetName": "INV_2024 r128 EV150-24062 F1500824001",
+  "stationId": "WATTANANAKHON3",
+  "commissioningDate": "2024-10-24",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ },
+ {
+  "sheetRow": 97,
+  "sheetName": "INV_2024 r97 EV150-24022 F1500624007",
+  "stationId": "YASOTHON",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "confidence": "high",
+  "action": "apply",
+  "note": ""
+ }
+]

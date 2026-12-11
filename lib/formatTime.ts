@@ -89,3 +89,14 @@ export function timeSince(iso: string | null | undefined): string {
   if (hrs < 24)  return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
 }
+
+/**
+ * Milliseconds since `iso`, read the same way as timeSince (a timestamp
+ * without a timezone is taken as local time). null = missing or unparsable.
+ */
+export function ageMs(iso: string | null | undefined, now: number = Date.now()): number | null {
+  if (!iso) return null;
+  const p = parseRaw(iso);
+  if (!p) return null;
+  return now - new Date(p.y, p.mo - 1, p.d, p.h, p.mi, p.s).getTime();
+}

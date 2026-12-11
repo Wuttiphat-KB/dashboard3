@@ -3,6 +3,8 @@
  * The backend populates this from MQTT; the WS server broadcasts changes.
  */
 
+import { NO_DATA } from '../lib/noDataLabels';
+
 export interface DeviceState {
   online:   boolean;
   lastSeen: number;   // epoch ms
@@ -37,7 +39,7 @@ export interface StationState {
 }
 
 const OFF: DeviceState = { online: false, lastSeen: 0, payload: null };
-const NO_CHARGE: HeadChargeState = { chargeState: 'Unknown', powerKw: 0, soc: 0 };
+const NO_CHARGE: HeadChargeState = { chargeState: NO_DATA.plcNever, powerKw: 0, soc: 0 };
 
 function emptyStation(): StationState {
   return {

@@ -57,6 +57,7 @@ export interface FleetStation {
     chargeState: string;
     powerKw: number;
     soc: number;
+    pmTempC: number | null;   // PM temperature °C from the live PLC payload; null = no reading
   }[];
   deviceStatus?: {
     hmi:  string;

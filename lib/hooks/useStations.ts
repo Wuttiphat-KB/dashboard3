@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { Station, StationDashboardData, HeartbeatDevice, PowerModuleHead, MeterSnapshot, RouterData, FanSnapshot, MqttScript, PlcData, PlcHeadData } from '@/lib/types';
 import { getStations, getDashboard, subscribe } from './dataCache';
+import { NO_DATA } from '@/lib/noDataLabels';
+import { asPmDetailView } from '@/lib/pmDetail';
 
 const emptyPlcHead = (head: number): PlcHeadData => ({
-  head, chargeState: 'Unknown', iRessState: 0, soc: 0,
+  head, chargeState: NO_DATA.plcNever, iRessState: 0, soc: 0,
   targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0,
   powerKw: 0, measuredVoltage: 0, measuredCurrent: 0,
   temp1Head: 0, temp2Head: 0, tempPowerModule: 0, fanStatus: 0,
@@ -134,7 +136,7 @@ function mapApiToDashboard(stationId: string, raw: any): StationDashboardData {
   const plcRaw = raw.plcData;
   const plcData: PlcData = plcRaw ? {
     head1: { ...emptyPlcHead(1),
-      chargeState: plcRaw.head1?.chargeState || 'Unknown',
+      chargeState: plcRaw.head1?.chargeState || NO_DATA.noStateField,
       soc: plcRaw.head1?.soc || 0, powerKw: plcRaw.head1?.powerKw || 0,
       presentVoltage: plcRaw.head1?.presentVoltage || 0, presentCurrent: plcRaw.head1?.presentCurrent || 0,
       temp1Head: plcRaw.head1?.temp1Head || 0, temp2Head: plcRaw.head1?.temp2Head || 0,
@@ -143,7 +145,7 @@ function mapApiToDashboard(stationId: string, raw: any): StationDashboardData {
       activeMld: plcRaw.head1?.activeMld || 0,
     },
     head2: { ...emptyPlcHead(2),
-      chargeState: plcRaw.head2?.chargeState || 'Unknown',
+      chargeState: plcRaw.head2?.chargeState || NO_DATA.noStateField,
       soc: plcRaw.head2?.soc || 0, powerKw: plcRaw.head2?.powerKw || 0,
       presentVoltage: plcRaw.head2?.presentVoltage || 0, presentCurrent: plcRaw.head2?.presentCurrent || 0,
       temp1Head: plcRaw.head2?.temp1Head || 0, temp2Head: plcRaw.head2?.temp2Head || 0,
@@ -152,15 +154,18 @@ function mapApiToDashboard(stationId: string, raw: any): StationDashboardData {
       activeMld: plcRaw.head2?.activeMld || 0,
     },
     ambientTemp: 0, ambientHum: 0, ambientPressure: 0, pi5Temp: 0,
-    hmiStatus: 'Unknown', plc1Status: 'Unknown', plc2Status: 'Unknown',
-    lem1Status: 'Unknown', lem2Status: 'Unknown', fanStatus1_8: '0',
+    // HMI / PLC statuses come from /api/dashboard/[id]; LEM is not sent by any API.
+    hmiStatus:  plcRaw.hmiStatus  || NO_DATA.notReported,
+    plc1Status: plcRaw.plc1Status || NO_DATA.notReported,
+    plc2Status: plcRaw.plc2Status || NO_DATA.notReported,
+    lem1Status: NO_DATA.notReported, lem2Status: NO_DATA.notReported, fanStatus1_8: '0',
     timestamp: plcRaw.timestamp || '',
     live: plcRaw.live !== false,
   } : {
     head1: emptyPlcHead(1), head2: emptyPlcHead(2),
     ambientTemp: 0, ambientHum: 0, ambientPressure: 0, pi5Temp: 0,
-    hmiStatus: 'Unknown', plc1Status: 'Unknown', plc2Status: 'Unknown',
-    lem1Status: 'Unknown', lem2Status: 'Unknown', fanStatus1_8: '0', timestamp: '',
+    hmiStatus: NO_DATA.plcNever, plc1Status: NO_DATA.plcNever, plc2Status: NO_DATA.plcNever,
+    lem1Status: NO_DATA.notReported, lem2Status: NO_DATA.notReported, fanStatus1_8: '0', timestamp: '',
     live: false,
   };
 
@@ -170,6 +175,7 @@ function mapApiToDashboard(stationId: string, raw: any): StationDashboardData {
       { head: 1, pmCount: 0, voltage: 0, current: 0, powerKw: 0, prevVoltage: 0, prevCurrent: 0, timestamp: '', online: false },
       { head: 2, pmCount: 0, voltage: 0, current: 0, powerKw: 0, prevVoltage: 0, prevCurrent: 0, timestamp: '', online: false },
     ],
+    pmDetail: asPmDetailView(raw.pmDetail),
     meterHistory, meterLive, tempHistory: [], fanData, scripts, plcData,
   };
 }

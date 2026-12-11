@@ -1,0 +1,1810 @@
+[
+ {
+  "stationId": "7ELEVEN_BANKLANGMUEANG",
+  "displayName": "7-Eleven_Banklangmueang",
+  "commissioningDate": "2025-08-27",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 39",
+  "confidence": "high"
+ },
+ {
+  "stationId": "7ELEVEN_LATPHRAO126",
+  "displayName": "7-Eleven_Latphrao126",
+  "commissioningDate": "2025-08-28",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 40",
+  "confidence": "high"
+ },
+ {
+  "stationId": "7ELEVEN_YAEKPINKLAO",
+  "displayName": "7-Eleven_YaekPinklao",
+  "commissioningDate": "2025-12-18",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 62",
+  "confidence": "high"
+ },
+ {
+  "stationId": "AMPHAWA1",
+  "displayName": "Amphawa1",
+  "commissioningDate": "2024-04-01",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 23",
+  "confidence": "high"
+ },
+ {
+  "stationId": "AYUTHAYA3",
+  "displayName": "Ayuthaya3",
+  "commissioningDate": "2024-07-15",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 45",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANBUENG1",
+  "displayName": "Banbueng1",
+  "commissioningDate": "2024-07-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 58",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANBUENG10",
+  "displayName": "Banbueng10",
+  "commissioningDate": "2024-07-17",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 49",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANBUENG9",
+  "displayName": "Banbueng9",
+  "commissioningDate": "2024-07-28",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 56",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGBUATONG12",
+  "displayName": "BangBuaThong12",
+  "commissioningDate": "2024-12-16",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 155",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGBUATHONG4",
+  "displayName": "BangBuaThong4",
+  "commissioningDate": "2024-12-17",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 156",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGBUATHONG9",
+  "displayName": "BangBuaThong9",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 188",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGKHLA4",
+  "displayName": "BangKhla4",
+  "commissioningDate": "2024-08-08",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 67",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGKHUNTHIAN1",
+  "displayName": "BangKhunThian1",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 241",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGLAMUUNG11",
+  "displayName": "Banglamuung11",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 192",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGNATRAD1",
+  "displayName": "BangnaTrad1",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 99",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGNATRAD2",
+  "displayName": "BangnaTrad2",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 186",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPAHAN",
+  "displayName": "Bangpahan",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 103",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPAHAN4",
+  "displayName": "BangPahan4",
+  "commissioningDate": "2024-07-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 54",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPAHAN42",
+  "displayName": "Bangpahan4 (ตู้2)",
+  "commissioningDate": "2026-09-02",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 73",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPAHAN43",
+  "displayName": "Bangpahan4 (ตู้3)",
+  "commissioningDate": "2026-09-02",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 74",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPAIN3",
+  "displayName": "BangPaIn3",
+  "commissioningDate": "2024-08-20",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 69",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPAKONG",
+  "displayName": "Bangpakong",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 190",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPOKONG2",
+  "displayName": "Bangpakong2",
+  "commissioningDate": "2024-07-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 59",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPAKONG3",
+  "displayName": "Bangpakong3",
+  "commissioningDate": "2024-07-28",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 57",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPHRA2",
+  "displayName": "Bangphra2",
+  "commissioningDate": "2024-07-30",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 60",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPHRA3",
+  "displayName": "BangPhra3",
+  "commissioningDate": "2024-06-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 32",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANGPRA",
+  "displayName": "BangPra",
+  "commissioningDate": "2025-10-21",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 46",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANKHAI5",
+  "displayName": "BanKhai5",
+  "commissioningDate": "2024-10-23",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 126",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANNADOEM",
+  "displayName": "BanNaDoem",
+  "commissioningDate": "2024-03-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 18",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANPHOTPHISAI3",
+  "displayName": "BanphotPhisai3",
+  "commissioningDate": "2024-10-17",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 121",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANPO3",
+  "displayName": "BanPo3",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 194",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANTAI",
+  "displayName": "BanTai",
+  "commissioningDate": "2025-10-31",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 49",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BANTAK1",
+  "displayName": "BanTak1",
+  "commissioningDate": "2024-12-05",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 151",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BDMS_PATTAYA",
+  "displayName": "BDMS_Pattaya",
+  "commissioningDate": "2025-10-31",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 53",
+  "confidence": "high"
+ },
+ {
+  "stationId": "26006",
+  "displayName": "Bhutan_Changlimithang",
+  "commissioningDate": "2026-09-09",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 85",
+  "confidence": "medium"
+ },
+ {
+  "stationId": "26003",
+  "displayName": "Bhutan_Gelephu",
+  "commissioningDate": "2026-09-09",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 82",
+  "confidence": "medium"
+ },
+ {
+  "stationId": "26005",
+  "displayName": "Bhutan_Kaja_Throm",
+  "commissioningDate": "2026-09-09",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 84",
+  "confidence": "medium"
+ },
+ {
+  "stationId": "26004",
+  "displayName": "Bhutan_Paro",
+  "commissioningDate": "2026-09-09",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 83",
+  "confidence": "medium"
+ },
+ {
+  "stationId": "BOROM2",
+  "displayName": "Borom2",
+  "commissioningDate": "2025-10-04",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 43",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BUENGKUM3",
+  "displayName": "BuengKum3",
+  "commissioningDate": "2025-02-10",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 6",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHACHOENGSAO10",
+  "displayName": "Chachoengsao10",
+  "commissioningDate": "2024-03-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 16",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHACHOENGSAO9",
+  "displayName": "Chachoengsao9",
+  "commissioningDate": "2024-08-21",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 72",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHALONGKRUNG1",
+  "displayName": "ChalongKrung1",
+  "commissioningDate": "2024-03-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 10",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHALONGKRUNG2",
+  "displayName": "ChalongKrung2",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 180",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHANTHABURI",
+  "displayName": "Chanthaburi",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 111",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHAROENRAT",
+  "displayName": "CharoenRat",
+  "commissioningDate": "2024-12-20",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 163",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHATTURAT",
+  "displayName": "Chatturat",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 81",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHIANGMAI1",
+  "displayName": "Chiangmai1",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 168",
+  "confidence": "high"
+ },
+ {
+  "stationId": "CHIANGRAI7",
+  "displayName": "Chiangrai7",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 170",
+  "confidence": "high"
+ },
+ {
+  "stationId": "EDS_WANGNOI",
+  "displayName": "EDS_Wangnoi",
+  "commissioningDate": "2023-01-15",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 7",
+  "confidence": "high"
+ },
+ {
+  "stationId": "EGCO",
+  "displayName": "EGCO",
+  "commissioningDate": "2023-12-15",
+  "warrantyYears": 2,
+  "source": "INV_2024 แถว 3",
+  "confidence": "high"
+ },
+ {
+  "stationId": "EVSPACENAKHONSITHAMMARAT1",
+  "displayName": "EVspace_Nakhonsithammarat1",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 95",
+  "confidence": "high"
+ },
+ {
+  "stationId": "EVSPACENAKHONSITHAMMARAT2",
+  "displayName": "EVspace_Nakhonsithammarat2",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 96",
+  "confidence": "high"
+ },
+ {
+  "stationId": "EVSPACENAKHONSITHAMMARAT3",
+  "displayName": "EVspace_Nakhonsithammarat3",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 97",
+  "confidence": "high"
+ },
+ {
+  "stationId": "EVSPACENAKHONSITHAMMARAT4",
+  "displayName": "EVspace_Nakhonsithammarat4",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 98",
+  "confidence": "high"
+ },
+ {
+  "stationId": "EVSPACENAKHONSITHAMMARAT5",
+  "displayName": "EVspace_Nakhonsithammarat5",
+  "commissioningDate": "2026-09-29",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 99",
+  "confidence": "high"
+ },
+ {
+  "stationId": "HANGCHAT2",
+  "displayName": "Hangchat2",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 228",
+  "confidence": "high"
+ },
+ {
+  "stationId": "HANGDONG7",
+  "displayName": "HangDong7",
+  "commissioningDate": "2024-07-01",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 40",
+  "confidence": "high"
+ },
+ {
+  "stationId": "HOMEPRO_HATYAI1",
+  "displayName": "HomePro_Hatyai1",
+  "commissioningDate": "2026-04-03",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 13",
+  "confidence": "high"
+ },
+ {
+  "stationId": "HOMEPRO_LATKRABANG",
+  "displayName": "Homepro_LatKrabang",
+  "commissioningDate": "2025-11-28",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 55",
+  "confidence": "high"
+ },
+ {
+  "stationId": "HOMEPRO_NAKHONRATCHASIMA1",
+  "displayName": "HomePro_Nakhonratchasima1",
+  "commissioningDate": "2026-04-20",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 15",
+  "confidence": "high"
+ },
+ {
+  "stationId": "HOMEPRO_SUKHOTHAI1",
+  "displayName": "HomePro_Sukhothai1",
+  "commissioningDate": "2026-04-29",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 16",
+  "confidence": "high"
+ },
+ {
+  "stationId": "HUAIPHUENG",
+  "displayName": "HuaiPhueng",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 85",
+  "confidence": "high"
+ },
+ {
+  "stationId": "IMPACTNOVOTEL",
+  "displayName": "ImpactNovotel",
+  "commissioningDate": "2025-10-14",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 44",
+  "confidence": "high"
+ },
+ {
+  "stationId": "JPARK1",
+  "displayName": "JPARK1",
+  "commissioningDate": "2024-04-23",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 25",
+  "confidence": "high"
+ },
+ {
+  "stationId": "JUNJIRA1",
+  "displayName": "Junjira1",
+  "commissioningDate": "2026-09-04",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 75",
+  "confidence": "high"
+ },
+ {
+  "stationId": "JUNJIRA2",
+  "displayName": "Junjira2",
+  "commissioningDate": "2026-09-04",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 75",
+  "confidence": "high"
+ },
+ {
+  "stationId": "JUNJIRA3",
+  "displayName": "Junjira3",
+  "commissioningDate": "2026-09-04",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 75",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KABINBURI7",
+  "displayName": "KabinBuri7",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 174",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KABINBURI9",
+  "displayName": "KabinBuri9",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 176",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KAENGKHOI2",
+  "displayName": "KaengKhoi2",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 172",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KAMPHAENGPHET",
+  "displayName": "KamphaengPhet",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 230",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KAMPHAENGPHET2",
+  "displayName": "KamphaengPhet2",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 178",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KANCHANAPISEK1",
+  "displayName": "Kanchanapisek1",
+  "commissioningDate": "2024-09-30",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 79",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KANCHANAPISEK2",
+  "displayName": "Kanchanapisek2",
+  "commissioningDate": "2024-10-07",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 80",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KHAOKHANSONG",
+  "displayName": "KhaoKhansong",
+  "commissioningDate": "2024-08-06",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 63",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KHAOYOI",
+  "displayName": "KhaoYoi",
+  "commissioningDate": "2025-10-31",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 48",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KINGKAEW2",
+  "displayName": "KingKaew2",
+  "commissioningDate": "2025-02-26",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 15",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KLAENG11",
+  "displayName": "Klaeng11",
+  "commissioningDate": "2024-08-08",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 68",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KLAENG12",
+  "displayName": "Klaeng12",
+  "commissioningDate": "2024-03-28",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 14",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KLONG4",
+  "displayName": "Klong4",
+  "commissioningDate": "2024-11-19",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 134",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KLONGLUANG10",
+  "displayName": "Klongluang10",
+  "commissioningDate": "2024-09-24",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 77",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KLONGLUANG3",
+  "displayName": "Klongluang3",
+  "commissioningDate": "2024-07-15",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 46",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KLONGLUANG4",
+  "displayName": "Klongluang4",
+  "commissioningDate": "2024-07-16",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 48",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KHLONGLUANG6",
+  "displayName": "KlongLuang6",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 35",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KROKPHRA2",
+  "displayName": "KrokPhra2",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 36",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KRUNGTHEPKREETHA2",
+  "displayName": "KrungthepKreetha2",
+  "commissioningDate": "2024-07-23",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 52",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KUIBURI",
+  "displayName": "KuiBuri",
+  "commissioningDate": "2024-03-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 15",
+  "confidence": "high"
+ },
+ {
+  "stationId": "KUNGPHATTHANA",
+  "displayName": "KungPhatthana",
+  "commissioningDate": "2025-02-25",
+  "warrantyYears": 2,
+  "source": "INV_2025 แถว 14",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LAMAE3",
+  "displayName": "Lamae3",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 212",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LAMLUKKA8",
+  "displayName": "LamLukKa8",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 216",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LAMPHUN2",
+  "displayName": "lamphun2",
+  "commissioningDate": "2024-03-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 21",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LTK1",
+  "displayName": "Lamtakong_Dam1",
+  "commissioningDate": "2026-10-15",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 109",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LATKRABANG6",
+  "displayName": "Latkrabang6",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 214",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LATLUMKAEO6",
+  "displayName": "LatLumKaeo6",
+  "commissioningDate": "2024-12-14",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 154",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LATPHRAOWANGHIN1",
+  "displayName": "LatPhraoWangHin1",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 29",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LATPHRAOWANGHIN2",
+  "displayName": "LatPhraoWangHin2",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 30",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LATPHRAOWANGHIN3",
+  "displayName": "LatPhraoWangHin3",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 31",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LATPHRAOWANGHIN4",
+  "displayName": "LatPhraoWangHin4",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 32",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LATPHRAOWANGHIN5",
+  "displayName": "LatPhraoWangHin5",
+  "commissioningDate": "2025-06-23",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 33",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LATPLADUK2",
+  "displayName": "LatPlaDuk2",
+  "commissioningDate": "2024-11-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 145",
+  "confidence": "high"
+ },
+ {
+  "stationId": "LIANGMUANGCHON1",
+  "displayName": "LiangMuangChon1",
+  "commissioningDate": "2024-08-08",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 66",
+  "confidence": "high"
+ },
+ {
+  "stationId": "MAECHAN",
+  "displayName": "MaeChan",
+  "commissioningDate": "2024-12-01",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 146",
+  "confidence": "high"
+ },
+ {
+  "stationId": "MAHASARAKHAM",
+  "displayName": "MahaSarakham",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 91",
+  "confidence": "high"
+ },
+ {
+  "stationId": "MAHASARAKHAM1",
+  "displayName": "MahaSarakham1",
+  "commissioningDate": "2024-08-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 73",
+  "confidence": "high"
+ },
+ {
+  "stationId": "MAHASARAKHAM2",
+  "displayName": "MahaSarakham2",
+  "commissioningDate": "2024-08-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 74",
+  "confidence": "high"
+ },
+ {
+  "stationId": "MANOROM2",
+  "displayName": "Manorom2",
+  "commissioningDate": "2024-11-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 141",
+  "confidence": "high"
+ },
+ {
+  "stationId": "MUKDAHAN1",
+  "displayName": "Mukdahan1",
+  "commissioningDate": "2024-03-13",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 11",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAKHONCHAISI11_1",
+  "displayName": "NakhonChaiSi11_1",
+  "commissioningDate": "2025-06-04",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 25",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAKHONCHAISI11_2",
+  "displayName": "NakhonChaiSi11_2",
+  "commissioningDate": "2025-06-04",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 27",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAKHONCHAISI11_3",
+  "displayName": "NakhonChaiSi11_3",
+  "commissioningDate": "2025-06-04",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 28",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAKHONLUANG4",
+  "displayName": "NakhonLuang4",
+  "commissioningDate": "2024-11-20",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 135",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAKHONPATHOM9",
+  "displayName": "NakhonPathom9",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 113",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAKHONRATCHASIMA12",
+  "displayName": "Nakhonratchasima12",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 184",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAKHONRATCHASIMA8",
+  "displayName": "NakhonRatchasima8",
+  "commissioningDate": "2024-08-21",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 71",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAKHONSAWAN2",
+  "displayName": "NakhonSawan2",
+  "commissioningDate": "2024-03-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 17",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NAMPHONG",
+  "displayName": "NamPhong",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 83",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NP1",
+  "displayName": "NamPhong_PowerPlant1",
+  "commissioningDate": "2026-02-11",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 6",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NHAO",
+  "displayName": "Nhao",
+  "commissioningDate": "2024-10-16",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 117",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NIKOMPATTANA5",
+  "displayName": "Nikompattana5",
+  "commissioningDate": "2024-07-18",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 50",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NIMITMAI2",
+  "displayName": "NimitMai2",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 37",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NONGBUNMAK2",
+  "displayName": "NongBunMak2",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 87",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NONGKHAE",
+  "displayName": "NongKhae",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 105",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NONGKHAE5",
+  "displayName": "NongKhae5",
+  "commissioningDate": "2024-07-15",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 44",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NONGKHAEM",
+  "displayName": "NongKhaem",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 243",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NONGKI",
+  "displayName": "Nongki",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 226",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NONGRUEA4",
+  "displayName": "NongRuea4",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 224",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NONSUNG3",
+  "displayName": "NonSung3",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 93",
+  "confidence": "high"
+ },
+ {
+  "stationId": "NONTHABURIBRIDGE",
+  "displayName": "NonthaburiBridge",
+  "commissioningDate": "2025-03-03",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 19",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PAI1_SILHOUETTE",
+  "displayName": "Pai1_Silhouette",
+  "commissioningDate": "2024-05-08",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 12",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PAIN1",
+  "displayName": "PaIn1",
+  "commissioningDate": "2024-11-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 140",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PAKCHONG2",
+  "displayName": "PakChong2",
+  "commissioningDate": "2024-03-31",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 20",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PAKCHONG3",
+  "displayName": "PakChong3",
+  "commissioningDate": "2025-10-17",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 45",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PAKCHONG5",
+  "displayName": "PakChong5",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 202",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PAKTHONGCHAI2",
+  "displayName": "PakThongChai2",
+  "commissioningDate": "2024-03-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 19",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHANATNIKHOM3",
+  "displayName": "PhanatNikhom3",
+  "commissioningDate": "2024-08-06",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 64",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHANATNIKHOM7",
+  "displayName": "PhanatNikhom7",
+  "commissioningDate": "2024-10-15",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 115",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHANOMSARAKHAM2",
+  "displayName": "PhanomSarakham2",
+  "commissioningDate": "2024-08-07",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 65",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHANTHONG3",
+  "displayName": "PhanThong3",
+  "commissioningDate": "2024-09-10",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 75",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHATTHANANIKHOM1",
+  "displayName": "Phatthananikhom1",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 107",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHATTHANANIKHOM2",
+  "displayName": "Phatthananikhom2",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 208",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHAYUHAKHIRI2",
+  "displayName": "PhayuhaKhiri2",
+  "commissioningDate": "2025-10-24",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 47",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHETCHABUN1",
+  "displayName": "Phetchabun1",
+  "commissioningDate": "2024-10-16",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 119",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHITSANULOK3",
+  "displayName": "Phitsanulok3",
+  "commissioningDate": "2024-07-23",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 51",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHITSANULOK5",
+  "displayName": "Phitsanulok5",
+  "commissioningDate": "2024-10-18",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 122",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHRAE1240",
+  "displayName": "PHRAE1",
+  "commissioningDate": "2026-09-19",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 90",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHRAE2240",
+  "displayName": "PHRAE2",
+  "commissioningDate": "2026-09-19",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 91",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHRAE1",
+  "displayName": "PHRAE5",
+  "commissioningDate": "2025-12-18",
+  "warrantyYears": 2.5,
+  "source": "INV_2025 แถว 61",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHRAEKKASA",
+  "displayName": "Phraekkasa",
+  "commissioningDate": "2025-02-19",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 12",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHRATEP1",
+  "displayName": "Phratep1",
+  "commissioningDate": "2023-12-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 6",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHROMBURI2",
+  "displayName": "PhromBuri2",
+  "commissioningDate": "2024-10-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 130",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHROMPHIRAM6",
+  "displayName": "PhromPhiram6",
+  "commissioningDate": "2024-06-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 31",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHUTTHAMONTHON3",
+  "displayName": "Phutthamonthon3",
+  "commissioningDate": "2025-03-01",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 17",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHUTTHAMONTHON4",
+  "displayName": "Phutthamonthon4",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 210",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PHUTTHAMONTHON5",
+  "displayName": "Phutthamonthon5",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 38",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PRANBURI2",
+  "displayName": "Pranburi2",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 198",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PRASAT6",
+  "displayName": "Prasat6",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 200",
+  "confidence": "high"
+ },
+ {
+  "stationId": "PRAWET4",
+  "displayName": "Prawet4",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 196",
+  "confidence": "high"
+ },
+ {
+  "stationId": "RAMA2KM26",
+  "displayName": "Rama2km26",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 204",
+  "confidence": "high"
+ },
+ {
+  "stationId": "RAMA2KM53",
+  "displayName": "Rama2km53",
+  "commissioningDate": "2024-12-26",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 206",
+  "confidence": "high"
+ },
+ {
+  "stationId": "RAMINTHRA40",
+  "displayName": "RamInthra40",
+  "commissioningDate": "2024-12-18",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 159",
+  "confidence": "high"
+ },
+ {
+  "stationId": "RANONG1",
+  "displayName": "Ranong1",
+  "commissioningDate": "2026-01-27",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 4",
+  "confidence": "high"
+ },
+ {
+  "stationId": "RATCHABURI7",
+  "displayName": "Ratchaburi7",
+  "commissioningDate": "2024-09-28",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 78",
+  "confidence": "high"
+ },
+ {
+  "stationId": "RATCHAPHRUEK",
+  "displayName": "Ratchaphruek",
+  "commissioningDate": "2024-12-19",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 162",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SAMKHOK3",
+  "displayName": "SamKhok3",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 239",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SAMROIYOT1",
+  "displayName": "SamRoiYot1",
+  "commissioningDate": "2024-11-28",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 143",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SAMUTPRAKAN2",
+  "displayName": "Samutprakan2",
+  "commissioningDate": "2024-12-18",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 160",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SAMUTPRAKAN5",
+  "displayName": "Samutprakan5",
+  "commissioningDate": "2024-09-23",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 76",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SAMUTSONGKHRAM4",
+  "displayName": "Samutsongkhram4",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 220",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SANKAMPHAENG6",
+  "displayName": "SanKamphaeng6",
+  "commissioningDate": "2024-06-30",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 39",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SANSAI4",
+  "displayName": "SanSai4",
+  "commissioningDate": "2024-04-08",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 24",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SAPHANSUNG",
+  "displayName": "SaphanSung",
+  "commissioningDate": "2024-10-22",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 123",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SARAPHI2",
+  "displayName": "Saraphi2",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 33",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SIKHIO1",
+  "displayName": "Sikhio1",
+  "commissioningDate": "2024-10-10",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 89",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SIKHIO6",
+  "displayName": "Sikhio6",
+  "commissioningDate": "2024-08-20",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 70",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SIRACHA7",
+  "displayName": "Siracha7",
+  "commissioningDate": "2024-08-06",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 62",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SIRACHA8",
+  "displayName": "Siracha8",
+  "commissioningDate": "2024-07-30",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 61",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SIRIBAIBUN1",
+  "displayName": "Siribaibun1",
+  "commissioningDate": "2025-07-22",
+  "warrantyYears": 2,
+  "source": "INV_2025 แถว 36",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SIRIBAIBUN2",
+  "displayName": "Siribaibun2",
+  "commissioningDate": "2025-07-22",
+  "warrantyYears": 2,
+  "source": "INV_2025 แถว 37",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SRT1",
+  "displayName": "Sirindhorn_Dam1",
+  "commissioningDate": "2026-02-12",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 8",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BKN1",
+  "displayName": "SKY1",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 22",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BKN2",
+  "displayName": "SKY2",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 22",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BKN3",
+  "displayName": "SKY3",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 22",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BKN4",
+  "displayName": "SKY4",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 22",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BKN5",
+  "displayName": "SKY5",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 22",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BKN6",
+  "displayName": "SKY6",
+  "commissioningDate": "2026-04-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 22",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SKYCHUMPOHON1",
+  "displayName": "SKY_Chumphon1",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 52",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SKYCHUMPOHON2",
+  "displayName": "SKY_Chumphon2",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 53",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SKYCHUMPOHON3",
+  "displayName": "SKY_Chumphon3",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 54",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SKYCHUMPOHON4",
+  "displayName": "SKY_Chumphon4",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 55",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SKYEARLYBIRD1",
+  "displayName": "SKY_EarlyBird1",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 56",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SKYEARLYBIRD2",
+  "displayName": "SKY_EarlyBird2",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 57",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SKYPHRAEKSA1",
+  "displayName": "SKY_Phraeksa1",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 58",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SKYPHRAEKSA2",
+  "displayName": "SKY_Phraeksa2",
+  "commissioningDate": "2026-07-30",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 59",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SOPPRAP",
+  "displayName": "SopPrap",
+  "commissioningDate": "2024-07-03",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 41",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SNR1",
+  "displayName": "Srinagarind_Dam1",
+  "commissioningDate": "2023-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 4",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BKNPATTANA1",
+  "displayName": "Sungmen1",
+  "commissioningDate": "2026-08-11",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 68",
+  "confidence": "high"
+ },
+ {
+  "stationId": "BKNPATTANA2",
+  "displayName": "Sungmen2",
+  "commissioningDate": "2026-08-11",
+  "warrantyYears": 2,
+  "source": "INV_2026 แถว 69",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SUWINTHAWONKM28",
+  "displayName": "SuwinthawonKm28",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 222",
+  "confidence": "high"
+ },
+ {
+  "stationId": "SWANGWEERAWONG",
+  "displayName": "Swangweerawong",
+  "commissioningDate": "2024-11-15",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 132",
+  "confidence": "high"
+ },
+ {
+  "stationId": "TACT30KW",
+  "displayName": "TACT30KW",
+  "commissioningDate": "2025-08-28",
+  "warrantyYears": 1,
+  "source": "INV_2025 แถว 41",
+  "confidence": "high"
+ },
+ {
+  "stationId": "TAK",
+  "displayName": "Tak",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 166",
+  "confidence": "high"
+ },
+ {
+  "stationId": "TAK2",
+  "displayName": "Tak2",
+  "commissioningDate": "2024-12-06",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 153",
+  "confidence": "high"
+ },
+ {
+  "stationId": "TAPHONG3",
+  "displayName": "Taphong3",
+  "commissioningDate": "2024-10-12",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 109",
+  "confidence": "high"
+ },
+ {
+  "stationId": "TASAI2",
+  "displayName": "TaSai2",
+  "commissioningDate": "2024-12-23",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 165",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THAMAKA3",
+  "displayName": "ThaMaka3",
+  "commissioningDate": "2024-12-04",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 149",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THANONCHAN",
+  "displayName": "ThanonChan",
+  "commissioningDate": "2024-03-21",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 13",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THANONCHAOKHUNTHAHAN3",
+  "displayName": "ThanonChaoKhunThahan3",
+  "commissioningDate": "2025-02-13",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 8",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THANONPHUTTHABUCHA1",
+  "displayName": "ThanonPhutthaBucha1",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 242",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THANONRATUTHIT2",
+  "displayName": "ThanonRatUthit2",
+  "commissioningDate": "2024-11-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 139",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THANONSUKPRAYU1",
+  "displayName": "ThanonSukprayu1",
+  "commissioningDate": "2024-07-28",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 55",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THEPHARAK2",
+  "displayName": "Thepharak2",
+  "commissioningDate": "2024-12-20",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 164",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THEPHARAK4",
+  "displayName": "Thepharak4",
+  "commissioningDate": "2025-04-03",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 23",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THOEN3",
+  "displayName": "Thoen3",
+  "commissioningDate": "2024-06-29",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 34",
+  "confidence": "high"
+ },
+ {
+  "stationId": "THUNGTAKO1",
+  "displayName": "Thungtako1",
+  "commissioningDate": "2024-12-25",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 182",
+  "confidence": "high"
+ },
+ {
+  "stationId": "UDONTHANI",
+  "displayName": "UdonThani5",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 101",
+  "confidence": "high"
+ },
+ {
+  "stationId": "UTHAI",
+  "displayName": "UThai",
+  "commissioningDate": "2024-07-16",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 47",
+  "confidence": "high"
+ },
+ {
+  "stationId": "UTTARADIT",
+  "displayName": "Uttaradit",
+  "commissioningDate": "2024-07-24",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 53",
+  "confidence": "high"
+ },
+ {
+  "stationId": "VRK1",
+  "displayName": "Vajiralongkorn_Dam1",
+  "commissioningDate": "2025-10-31",
+  "warrantyYears": 5,
+  "source": "INV_2025 แถว 50",
+  "confidence": "medium"
+ },
+ {
+  "stationId": "VRK",
+  "displayName": "Vajiralongkorn_Dam2",
+  "commissioningDate": "2026-04-01",
+  "warrantyYears": 5,
+  "source": "INV_2026 แถว 12",
+  "confidence": "medium"
+ },
+ {
+  "stationId": "VIBHAVADIRANGSIT1",
+  "displayName": "VibhavadiRangsit1",
+  "commissioningDate": "2023-12-28",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 5",
+  "confidence": "high"
+ },
+ {
+  "stationId": "WACHIRABARAMI1",
+  "displayName": "Wachirabarami1",
+  "commissioningDate": "2024-10-23",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 124",
+  "confidence": "high"
+ },
+ {
+  "stationId": "WANGNOI3",
+  "displayName": "Wangnoi3",
+  "commissioningDate": "2024-12-27",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 218",
+  "confidence": "high"
+ },
+ {
+  "stationId": "WANGNOI4",
+  "displayName": "Wangnoi4",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 95",
+  "confidence": "high"
+ },
+ {
+  "stationId": "WATTANANAKHON3",
+  "displayName": "Wattananakhon3",
+  "commissioningDate": "2024-10-24",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 128",
+  "confidence": "high"
+ },
+ {
+  "stationId": "YASOTHON",
+  "displayName": "Yasothon",
+  "commissioningDate": "2024-10-11",
+  "warrantyYears": 5,
+  "source": "INV_2024 แถว 97",
+  "confidence": "high"
+ }
+]

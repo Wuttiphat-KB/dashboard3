@@ -7,7 +7,8 @@
  *   {
  *     charger: "...", ts: "...",
  *     connectors: { "1": {...}, "2": {...} },
- *     power_module: { status, modules: { per_group: { "1": {...}, "2": {...} } } },
+ *     power_module: { status, modules: { source, per_group: { "1": {...}, "2": {...} } },
+ *                     detail },   // detail = per-module data (Monitor v9, PM Debug Monitor)
  *     isolation: { iso1, iso2, imd_status },
  *     temps: { t1, t2, t3, t4 },
  *     contactor: { c1, c2 },
@@ -21,6 +22,9 @@
 
 import { onMessage } from '../mqtt';
 import { getStationDb, getDbByName } from '../mongo';
+import { NO_DATA, cpUnmapped } from '../../lib/noDataLabels';
+import { rawPmCount, resolvePmCount, type HeadPmState } from '../../lib/vectorPmCount';
+import { normalizePmDetail } from '../../lib/pmDetail';
 
 const PM_DB       = 'PowerModule';
 const STATEPLC_DB = 'StatePLC';
@@ -45,17 +49,20 @@ export function registerVectorStation(
 export function unregisterVectorStation(stationId: string): void {
   pmCollections.delete(stationId);
   statePlcCollections.delete(stationId);
+  pmCountState.delete(`${stationId}#1`);
+  pmCountState.delete(`${stationId}#2`);
+  pmCountSeeded.delete(stationId);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────
 
 function mapChargeState(cp: string | null | undefined): string {
-  if (!cp) return 'Unknown';
+  if (!cp) return NO_DATA.noCp;
   if (cp === 'state_a') return 'Ready';
   if (cp === 'state_b') return 'Connected';
   if (cp === 'state_c' || cp === 'state_d') return 'Charging';
   if (cp === 'state_e' || cp === 'state_f') return 'Fault';
-  return 'Unknown';
+  return cpUnmapped(cp);
 }
 
 function num(v: any): number {
@@ -174,13 +181,67 @@ async function syncPlcDataFromVector(stationId: string, vp: any): Promise<void> 
   }
 }
 
+// ── PM count (Monitor v9: modules go silent while the Mag keeps AC off) ──
+
+// Per (station, head) state for lib/vectorPmCount.ts — key = `${stationId}#${head}`.
+const pmCountState = new Map<string, HeadPmState>();
+// Stations whose stored count has been read back from _pm_data after a restart.
+const pmCountSeeded = new Set<string>();
+
+type PmCounts = { 1: number | undefined; 2: number | undefined };
+
+/**
+ * After a backend restart, start from the count stored in _pm_data, so an idle cabinet
+ * (AC off) keeps its last known count instead of having none until its next session.
+ */
+function seedPmCounts(stationId: string): void {
+  if (pmCountSeeded.has(stationId)) return;
+  pmCountSeeded.add(stationId);
+  try {
+    getStationDb().collection('_pm_data').findOne({ stationId })
+      .then((doc) => {
+        for (const head of [1, 2] as const) {
+          const stored = doc?.[`head${head}`]?.pmCount;
+          if (typeof stored !== 'number') continue;
+          const key = `${stationId}#${head}`;
+          const st = pmCountState.get(key) || {};
+          if (st.lastKnown === undefined) st.lastKnown = stored;
+          pmCountState.set(key, st);
+        }
+      })
+      .catch(() => { pmCountSeeded.delete(stationId); });   // retry on the next payload
+  } catch {
+    pmCountSeeded.delete(stationId);                        // Mongo not connected yet
+  }
+}
+
+/**
+ * Module count per head for this payload: the fresh count while the modules are powered,
+ * otherwise the last known one (undefined = nothing known yet). A head without a
+ * per_group entry reads 0, as before.
+ */
+function pmCountsFor(stationId: string, vp: unknown): PmCounts {
+  seedPmCounts(stationId);
+  const now = Date.now();
+  const out: PmCounts = { 1: undefined, 2: undefined };
+  for (const head of [1, 2] as const) {
+    const raw = rawPmCount(vp, head);
+    if (raw.kind === 'none') { out[head] = 0; continue; }
+    const key = `${stationId}#${head}`;
+    const st = pmCountState.get(key) || {};
+    pmCountState.set(key, st);
+    out[head] = resolvePmCount(st, raw, now);
+  }
+  return out;
+}
+
 // ── PM cache ───────────────────────────────────────────────────────────
 
 // Throttle per (station, head). Same pattern as cachePmLatest() in powerModule.ts.
 const lastPmCacheAt = new Map<string, number>();  // key = `${stationId}#${head}`
 const PM_CACHE_THROTTLE_MS = 5_000;
 
-async function syncPmDataFromVector(stationId: string, vp: any): Promise<void> {
+async function syncPmDataFromVector(stationId: string, vp: any, pmCounts: PmCounts): Promise<void> {
   const grp = vp?.power_module?.modules?.per_group || {};
   const now = Date.now();
   const set: any = { stationId, updatedAt: new Date() };
@@ -195,8 +256,7 @@ async function syncPmDataFromVector(stationId: string, vp: any): Promise<void> {
 
     const voltage = num(g.voltage);
     const current = num(g.current);
-    set[`head${head}`] = {
-      pmCount:     num(g.online),
+    const fields: Record<string, unknown> = {
       voltage,
       current,
       powerKw:     (voltage * current) / 1000,
@@ -204,10 +264,18 @@ async function syncPmDataFromVector(stationId: string, vp: any): Promise<void> {
       prevCurrent: current,
       timestamp:   nowPhoenixIso(),
     };
+    // pmCount from pmCountsFor(); unknown (no powered reading yet) → keep the stored one.
+    const pmCount = pmCounts[head];
+    if (pmCount !== undefined) fields.pmCount = pmCount;
+    // Dotted keys, so a left-out pmCount keeps its stored value.
+    for (const [k, v] of Object.entries(fields)) set[`head${head}.${k}`] = v;
     wroteAny = true;
   }
 
   if (!wroteAny) return;
+  // Per-module detail (Monitor v9, PM Debug Monitor), or null when this payload has none.
+  // Stored with the head cache so it refreshes at the same pace. See lib/pmDetail.ts.
+  set.detail = normalizePmDetail(vp?.power_module?.detail);
 
   try {
     const db = getStationDb();
@@ -275,7 +343,7 @@ const pmPending = new Map<string, number>();
 const PM_PENDING_LIMIT = 50;
 let pmDropCount = 0;
 
-async function forwardPmToCollection(stationId: string, vp: any): Promise<void> {
+async function forwardPmToCollection(stationId: string, vp: any, pmCounts: PmCounts): Promise<void> {
   const collectionName = pmCollections.get(stationId);
   if (!collectionName) return;
   const pending = pmPending.get(stationId) || 0;
@@ -299,8 +367,6 @@ async function forwardPmToCollection(stationId: string, vp: any): Promise<void> 
     // `payload.PM2`. We include both in one doc.
     const isoNow = nowPhoenixIso();
     const payload: any = {
-      PM1: String(num(g1.online)),
-      PM2: String(num(g2.online)),
       Voltage1: v1,
       Voltage2: v2,
       Current1: i1,
@@ -311,6 +377,11 @@ async function forwardPmToCollection(stationId: string, vp: any): Promise<void> 
       timestamp2: isoNow,
       timestamp:  isoNow,
     };
+    // PM1/PM2 = module count per head from pmCountsFor() (last count taken while the
+    // modules were powered). Left out while nothing is known yet, so readers that take
+    // the latest doc with PMn (alerts, /api/dashboard, startup seed) keep the previous one.
+    if (pmCounts[1] !== undefined) payload.PM1 = String(pmCounts[1]);
+    if (pmCounts[2] !== undefined) payload.PM2 = String(pmCounts[2]);
 
     const db = getDbByName(PM_DB);
     await db.collection(collectionName).insertOne({
@@ -406,13 +477,16 @@ export function initVectorHandler(): void {
       timestamp: nowPhoenixIso(),
     };
 
+    // Module count per head — once per payload (state is kept between payloads).
+    const pmCounts = pmCountsFor(stationId, vp);
+
     // Caches in Station DB — read by /api/fleet + /api/dashboard.
     syncPlcDataFromVector(stationId, vp);
-    syncPmDataFromVector(stationId, vp);
+    syncPmDataFromVector(stationId, vp, pmCounts);
     syncMeterFromVector(stationId, vp);
 
     // History in per-station DBs — Phoenix shape, for restart safety / aggregator seed.
-    forwardPmToCollection(stationId, vp);
+    forwardPmToCollection(stationId, vp, pmCounts);
     forwardStatePlc(stationId, vp, plcPayloadForStatePlc);
   });
 }

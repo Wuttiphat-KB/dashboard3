@@ -4,6 +4,7 @@ import { getRequestSession, visibleStationIds } from '@/lib/authorization';
 import { cachedResponse } from '@/lib/apiCache';
 import { loadStations } from '@/lib/stationRepository';
 import { isRecent, stationStatus, stalePlcState } from '@/lib/liveData';
+import { NO_DATA } from '@/lib/noDataLabels';
 import { headFromPlc, type ChargingStation } from '@/lib/charging';
 
 const STATION_DB = 'Station';
@@ -11,7 +12,7 @@ const STATION_DB = 'Station';
 // Shared response cache (lib/apiCache): one rebuild per TTL however many tabs
 // have the Charging page open, and a slow Mongo delays freshness, never the page.
 const CHARGING_TTL_MS       = 5_000;
-const CHARGING_MAX_STALE_MS = 60_000;
+const CHARGING_MAX_STALE_MS = 600_000;   // serve stale at once up to 10 min, refresh behind it (was 60 s)
 /** One-row-per-station cache collections; anything near this means Mongo is in trouble. */
 const CACHE_QUERY_MS        = 20_000;
 
@@ -24,7 +25,8 @@ const toIso = (v: unknown): string | null => {
 /**
  * Live charging state of every head, from the backend's `_plc_data` cache (last
  * PLC payload per station) plus `_device_status` (heartbeats). Same rules as
- * /api/fleet: an offline station's heads read 'Offline', a stale PLC feed 'Unknown'.
+ * /api/fleet: an offline station's heads read 'Offline', a stale / missing PLC feed
+ * names the reason (NO_DATA.plcStale / plcNever).
  * Separate from /api/fleet so the extra per-head fields don't grow the payload
  * every other page downloads.
  */
@@ -76,7 +78,7 @@ async function buildCharging(): Promise<ChargingStation[]> {
       status,
       live: payload !== null,
       updatedAt: toIso(plcDoc?.updatedAt),
-      heads: Array.from({ length: numHeads }, (_, i) => headFromPlc(payload, i + 1, deadState ?? 'Unknown')),
+      heads: Array.from({ length: numHeads }, (_, i) => headFromPlc(payload, i + 1, deadState ?? NO_DATA.plcNever)),
     };
   });
 }

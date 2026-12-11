@@ -4,10 +4,11 @@
  * Pure helpers only: imported by the API route and by the page.
  */
 import type { StationStatus } from './liveData';
+import { NO_DATA, isNoDataState } from './noDataLabels';
 
 export interface ChargingHead {
   head: number;
-  /** PLC chargeState, or 'Offline' / 'Unknown' when the payload isn't live. */
+  /** PLC chargeState, or 'Offline' / a NO_DATA label when the payload isn't live. */
   state: string;
   soc: number;            // %
   powerKw: number;
@@ -51,7 +52,7 @@ function flag(v: unknown): boolean {
 
 /**
  * One head's snapshot. `p` is the PLC payload, or null when it isn't live — then
- * every value is blank and `deadState` ('Offline' | 'Unknown') is the state.
+ * every value is blank and `deadState` ('Offline' or a NO_DATA label) is the state.
  */
 export function headFromPlc(p: Record<string, unknown> | null, h: number, deadState: string): ChargingHead {
   if (!p) {
@@ -61,7 +62,7 @@ export function headFromPlc(p: Record<string, unknown> | null, h: number, deadSt
       finishing: false, evStopped: false, evseStopped: false, insulationFault: false, error: '',
     };
   }
-  const state = String(p[`chargeState${h}`] ?? p[`H${h} chargeState`] ?? 'Unknown').trim() || 'Unknown';
+  const state = String(p[`chargeState${h}`] ?? p[`H${h} chargeState`] ?? NO_DATA.noStateField).trim() || NO_DATA.noStateField;
   const headError = num(p[`head${h}Error`] ?? p[`H${h} Error`]);
   return {
     head: h,
@@ -96,10 +97,20 @@ export function classifyState(state: string): ChargeClass {
   const s = state.trim().toLowerCase();
   if (s === 'charging') return 'charging';
   if (s === 'offline') return 'offline';
-  if (!s || s === 'unknown' || s === 'n/a') return 'unknown';
+  if (s === 'n/a' || isNoDataState(state)) return 'unknown';
   if (s.includes('fault') || s.includes('error')) return 'fault';
   if (s === 'ready' || s === 'available' || s === 'idle') return 'ready';
   return 'session';
+}
+
+/**
+ * Is the head faulted now, judged from its live PLC payload (chargeState, error flag, insulation flag)?
+ * `known` is false when the payload isn't live (station offline, PLC feed stale / missing) or has no state.
+ */
+export function liveHeadFault(h: ChargingHead): { known: boolean; fault: boolean } {
+  const cls = classifyState(h.state);
+  if (cls === 'offline' || cls === 'unknown') return { known: false, fault: false };
+  return { known: true, fault: cls === 'fault' || h.error !== '' || h.insulationFault };
 }
 
 /** A vehicle is connected — SOC, power and voltage/current mean something. */
