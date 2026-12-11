@@ -1,6 +1,6 @@
 import { validateCommissioningDate, validateWarrantyYears } from '../lib/warranty';
 
-/** One row of warranty-source.json in outputs/warranty-mapping-20261125 (made from the FLEXXFAST Running no. sheet). */
+/** One row of warranty-source.json (outputs/warranty-mapping-<date>/, made from the FLEXXFAST Running no. sheet). */
 export interface WarrantySourceRow {
   sheetRow: number;
   sheetName: string;
@@ -10,6 +10,8 @@ export interface WarrantySourceRow {
   confidence: 'high' | 'medium' | null;
   action: 'apply' | 'hold' | 'unmatched';
   note?: string;
+  /** Station not in our id snapshot yet: resolved at run time by its displayName (see resolveByDisplayName). */
+  matchDisplayName?: string;
 }
 
 /** The fields we read from the live `Station._stations` mirror. */
@@ -102,3 +104,31 @@ export function buildWarrantyPlan(source: WarrantySourceRow[], stations: LiveSta
 }
 
 export type WarrantyPlan = ReturnType<typeof buildWarrantyPlan>;
+
+/** Compare display names ignoring case, spaces and a trailing "(สถานียังไม่เปิดให้บริการ)"-style note. */
+export function normalizeDisplayName(value: string | undefined | null): string {
+  return (value ?? '').replace(/\(สถานียังไม่เปิดให้บริการ\)/g, '').replace(/\s+/g, '').toLowerCase();
+}
+
+/**
+ * Rows that carry only `matchDisplayName` get the id of the one live station with that display name.
+ * No match, or more than one, turns the row into 'unmatched' so it is reported but never applied.
+ */
+export function resolveByDisplayName(source: WarrantySourceRow[], stations: LiveStation[]): WarrantySourceRow[] {
+  return source.map(row => {
+    if (row.stationId || !row.matchDisplayName) return row;
+    const wanted = normalizeDisplayName(row.matchDisplayName);
+    const hits = stations.filter(st => normalizeDisplayName(st.displayName || st.name) === wanted);
+    if (hits.length === 1) return { ...row, stationId: hits[0].id };
+    return { ...row, action: 'unmatched', note: `${row.note ? row.note + ' | ' : ''}${hits.length ? 'more than one' : 'no'} live station named "${row.matchDisplayName}"` };
+  });
+}
+
+/** Live stations that would still lack a commissioning date or warranty years once the plan's changes are written. */
+export function stationsMissingData(stations: LiveStation[], plan: WarrantyPlan) {
+  const changes = new Map(plan.items.filter(item => item.status === 'update').map(item => [item.stationId, item.changes]));
+  return stations
+    .map(st => ({ ...st, ...changes.get(st.id) }))
+    .filter(st => blank(st.commissioningDate) || typeof st.warrantyYears !== 'number')
+    .map(st => ({ id: st.id, displayName: st.displayName || st.name, commissioningDate: st.commissioningDate ?? null, warrantyYears: st.warrantyYears ?? null }));
+}

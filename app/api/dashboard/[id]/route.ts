@@ -4,8 +4,14 @@ import { getRequestSession, visibleStationIds } from '@/lib/authorization';
 import { cachedResponse } from '@/lib/apiCache';
 import { loadStations } from '@/lib/stationRepository';
 import { stationStatus, stalePlcState } from '@/lib/liveData';
+import { NO_DATA } from '@/lib/noDataLabels';
+import { pmDetailView } from '@/lib/pmDetail';
 
 const STATION_DB = 'Station';
+
+/** A status string from the PLC payload, or NO_DATA.notReported when the key is missing. */
+const devStatus = (p: Record<string, unknown>, key: string): string =>
+  p[key] != null ? String(p[key]) : NO_DATA.notReported;
 
 // This route is refetched by every open station page on WebSocket traffic, and
 // it reads history collections that hold millions of docs. Cache per station so
@@ -111,13 +117,16 @@ async function buildDashboard(id: string) {
     ]);
 
     // Live device status + router data + script status + plc payload + fan data + meter latest from backend
-    const [liveStatuses, routerLive, scriptStatuses, plcLive, fanLive, meterLive] = await Promise.all([
+    const [liveStatuses, routerLive, scriptStatuses, plcLive, fanLive, meterLive, pmLive] = await Promise.all([
       client.db(STATION_DB).collection('_device_status').find({ stationId }).toArray().catch(() => []),
       client.db(STATION_DB).collection('_router_data').findOne({ stationId }).catch(() => null),
       client.db(STATION_DB).collection('_script_status').find({ stationId }).toArray().catch(() => []),
       client.db(STATION_DB).collection('_plc_data').findOne({ stationId }).catch(() => null),
       client.db(STATION_DB).collection('_fan_data').findOne({ stationId }).catch(() => null),
       client.db(STATION_DB).collection('_meter_latest').findOne({ stationId }).catch(() => null),
+      // Only the per-module detail (Vector, Monitor v9) — the head counts come from PowerModule history above.
+      client.db(STATION_DB).collection('_pm_data')
+        .findOne({ stationId }, { projection: { detail: 1, updatedAt: 1 } }).catch(() => null),
     ]);
     const liveHb = liveStatuses.find((d: any) => d.device === 'heartbeat');
     const liveRt = liveStatuses.find((d: any) => d.device === 'router');
@@ -198,7 +207,7 @@ async function buildDashboard(id: string) {
     // Both sources hold the LAST payload received and nothing clears them, so a
     // cabinet that dropped offline mid-charge would keep reporting "Charging".
     // The payload is used only while it is live; otherwise each head reads
-    // 'Offline' (station offline) or 'Unknown' (PLC data stopped) with blank
+    // 'Offline' (station offline) or NO_DATA.plcStale (PLC data stopped) with blank
     // values, and `timestamp` still tells when the last payload was sent.
     const lastPlc = plcLive?.payload || plcDoc;
     const plcStale = plcLive
@@ -213,7 +222,7 @@ async function buildDashboard(id: string) {
         live: !plcStale,
         head1: {
           head: 1,
-          chargeState:     plcStale ?? String(p['chargeState1'] ?? p['H1 chargeState'] ?? 'Unknown'),
+          chargeState:     plcStale ?? String(p['chargeState1'] ?? p['H1 chargeState'] ?? NO_DATA.noStateField),
           soc:             Number(p['SOC1'] ?? p['H1 SOC'] ?? 0),
           powerKw:         Number(p['powerKw1'] ?? p['H1 powerKw'] ?? 0),
           presentVoltage:  Number(p['presentVoltage1'] ?? 0),
@@ -228,7 +237,7 @@ async function buildDashboard(id: string) {
         },
         head2: {
           head: 2,
-          chargeState:     plcStale ?? String(p['chargeState2'] ?? p['H2 chargeState'] ?? 'Unknown'),
+          chargeState:     plcStale ?? String(p['chargeState2'] ?? p['H2 chargeState'] ?? NO_DATA.noStateField),
           soc:             Number(p['SOC2'] ?? p['H2 SOC'] ?? 0),
           powerKw:         Number(p['powerKw2'] ?? p['H2 powerKw'] ?? 0),
           presentVoltage:  Number(p['presentVoltage2'] ?? 0),
@@ -241,6 +250,11 @@ async function buildDashboard(id: string) {
           errorMessage:    String(p['errorMessage2'] ?? ''),
           activeMld:       Number(p['activeMld2'] ?? 0),
         },
+        // HMI / PLC statuses for the PLC tab — same payload keys as /api/fleet's
+        // deviceStatus. Not live → the reason; key missing → "not reported".
+        hmiStatus:  plcStale ?? devStatus(p, 'HMI_status'),
+        plc1Status: plcStale ?? devStatus(p, 'PLC1_status'),
+        plc2Status: plcStale ?? devStatus(p, 'PLC2_status'),
         timestamp: lastPlc?.timestamp || '',
       };
     }
@@ -276,6 +290,9 @@ async function buildDashboard(id: string) {
         updatedAt:        tsToString((meterLive as any).updatedAt) || null,
       } : null,
       powerModuleHeads,
+      // Per-module data (Vector cabinets running PM Debug Monitor), null elsewhere.
+      // live = stored < 30 s ago and the station is reachable (lib/pmDetail.ts).
+      pmDetail: pmDetailView((pmLive as any)?.detail, (pmLive as any)?.updatedAt, stationOffline),
       routerData: {
         online: rtOnline,
         lastSeen: rtTimestamp,

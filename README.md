@@ -91,7 +91,6 @@ pm2 startup
 | `/`                | Fleet Overview — all stations |
 | `/station/[id]`    | Station Detail — 7 tabs |
 | `/overview/[type]` | Per-type overview across all stations |
-| `/alerts`          | Alert center |
 | `/config`          | Station configuration |
 | `/settings`        | Thresholds + Telegram (disabled until v2) |
 

@@ -2,6 +2,7 @@
 
 import { PlcData, PlcHeadData } from '@/lib/types';
 import { fmtTs } from '@/lib/formatTime';
+import { isNoDataState } from '@/lib/noDataLabels';
 
 interface Props {
   plcData: PlcData;
@@ -159,18 +160,20 @@ function HeadCard({ head, live }: { head: PlcHeadData; live: boolean }) {
 
 function ComponentStatus({ label, status }: { label: string; status: string }) {
   const isActive = status === 'Active';
+  // No value (the label says why) → grey, not the red "inactive" look.
+  const noData   = !isActive && isNoDataState(status);
   return (
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '8px 12px',
-      background: isActive ? 'var(--ok-bg)' : 'var(--error-bg)',
-      borderRadius: 6, border: `1px solid ${isActive ? 'transparent' : 'var(--error)'}`,
+      background: isActive ? 'var(--ok-bg)' : noData ? 'var(--bg-elevated)' : 'var(--error-bg)',
+      borderRadius: 6, border: `1px solid ${isActive ? 'transparent' : noData ? 'var(--border)' : 'var(--error)'}`,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span className={`led ${isActive ? 'led-ok led-pulse' : 'led-error'}`} />
+        <span className={`led ${isActive ? 'led-ok led-pulse' : noData ? '' : 'led-error'}`} />
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>{label}</span>
       </div>
-      <span className={`badge ${isActive ? 'badge-ok' : 'badge-error'}`} style={{ fontSize: 10 }}>
+      <span className={`badge ${isActive ? 'badge-ok' : noData ? 'badge-offline' : 'badge-error'}`} style={{ fontSize: 10 }}>
         {status.toUpperCase()}
       </span>
     </div>
