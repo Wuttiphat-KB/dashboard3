@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: projectRoot,
 
+  // API routes publish MQTT commands (lib/vseccRelayReset.ts) — load mqtt from node_modules, don't bundle it.
+  serverExternalPackages: ['mqtt'],
+
   // Dev mode is sometimes accessed via the server's LAN IP — without this,
   // Next.js 16 blocks /_next/webpack-hmr and font requests from that origin.
   allowedDevOrigins: [

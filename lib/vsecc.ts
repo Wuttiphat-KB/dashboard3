@@ -18,6 +18,7 @@
  *                       (default: http://{zerotierIp}/api)
  *
  * Only read endpoints are exposed — never wire up DELETE from the dashboard.
+ * One write exists: the admin-only "Reboot controller" button (lib/vseccReboot.ts → vseccSend).
  */
 
 const DEFAULT_TEMPLATE = 'http://{zerotierIp}/api';
@@ -96,12 +97,12 @@ function extractToken(body: string): string {
   return s.replace(/^"|"$/g, '');
 }
 
-async function login(base: string, key: string, timeoutMs = LOGIN_TIMEOUT_MS): Promise<string> {
-  if (!vseccConfigured()) throw new VseccError('VSECC_USERNAME / VSECC_PASSWORD are not set in .env.local', 500);
+async function login(base: string, key: string, timeoutMs = LOGIN_TIMEOUT_MS, creds?: VseccCreds): Promise<string> {
+  if (!creds && !vseccConfigured()) throw new VseccError('VSECC_USERNAME / VSECC_PASSWORD are not set in .env.local', 500);
   const res = await fetchWithTimeout(`${base}/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: process.env.VSECC_USERNAME, password: process.env.VSECC_PASSWORD }),
+    body: JSON.stringify(creds ?? { name: process.env.VSECC_USERNAME, password: process.env.VSECC_PASSWORD }),
   }, timeoutMs);
   if (!res.ok) throw new VseccError(`vSECC login failed (HTTP ${res.status})`, res.status === 401 ? 502 : 502);
   const token = extractToken(await res.text());
@@ -124,6 +125,44 @@ export async function vseccGet(
     res = await fetchWithTimeout(`${base}${path}`, { headers: { ...extraHeaders, Authorization: `Bearer ${token}` } }, timeoutMs);
   }
   if (!res.ok && !acceptStatuses.includes(res.status)) throw new VseccError(`vSECC ${path} returned HTTP ${res.status}`, res.status === 404 ? 404 : 502);
+  return res;
+}
+
+export interface VseccCreds { name: string; password: string }
+
+/** Account for actions that change the charger (reboot). Falls back to the log account. */
+export function vseccAdminCreds(): VseccCreds | null {
+  const name = process.env.VSECC_ADMIN_USERNAME || process.env.VSECC_USERNAME;
+  const password = process.env.VSECC_ADMIN_PASSWORD || process.env.VSECC_PASSWORD;
+  return name && password ? { name, password } : null;
+}
+
+/** Log in with `creds` now (no cached token) — tells "wrong user / password" apart from "the request failed". */
+export async function vseccLogin(base: string, creds: VseccCreds, cacheKey: string, timeoutMs = LOGIN_TIMEOUT_MS): Promise<void> {
+  await login(base, `${cacheKey}|${base}`, timeoutMs, creds);
+}
+
+/**
+ * Authenticated request with any method, using `creds` (token cached under `cacheKey`).
+ * Re-logs in once on 401. Never throws on an HTTP status — the caller decides; network errors throw VseccError.
+ */
+export async function vseccSend(
+  base: string, path: string,
+  opts: { method: string; body?: string; creds: VseccCreds; cacheKey: string; timeoutMs?: number },
+): Promise<Response> {
+  const key = `${opts.cacheKey}|${base}`;
+  let cached = tokens.get(key);
+  if (!cached || Date.now() - cached.at > TOKEN_TTL_MS) cached = { token: await login(base, key, LOGIN_TIMEOUT_MS, opts.creds), at: Date.now() };
+  const init = (token: string): RequestInit => ({
+    method: opts.method,
+    headers: { Authorization: `Bearer ${token}`, ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+    ...(opts.body !== undefined ? { body: opts.body } : {}),
+  });
+  let res = await fetchWithTimeout(`${base}${path}`, init(cached.token), opts.timeoutMs ?? 30_000);
+  if (res.status === 401) {
+    const token = await login(base, key, LOGIN_TIMEOUT_MS, opts.creds);
+    res = await fetchWithTimeout(`${base}${path}`, init(token), opts.timeoutMs ?? 30_000);
+  }
   return res;
 }
 

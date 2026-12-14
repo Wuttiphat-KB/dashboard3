@@ -11,6 +11,7 @@ import {
 } from '@/lib/faultSummary';
 import { describeFault, meaningText, type FaultInfo } from '@/lib/faultCatalog';
 import type { FaultRange } from '@/lib/hooks/useFaults';
+import { withVehicle, type HeadStateAtFault, type HeadStateName } from '@/lib/faultHeadState';
 
 /**
  * Station page — Fault tab + the red banner above the tabs.
@@ -27,6 +28,8 @@ const fmtDateTime = (iso: string | null) => {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Bangkok',
   });
 };
+const fmtTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Bangkok' });
 const fmtDay = (date: string) =>
   new Date(`${date}T00:00:00+07:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -155,15 +158,61 @@ function BitCells({ info }: { info: FaultInfo | null }) {
   );
 }
 
+/** Same colours as the Charging page: Charging amber, a plugged-in vehicle blue, Available green. */
+const HEAD_STATE_BADGE: Record<HeadStateName, string> = {
+  Charging: 'badge-warn',
+  Preparing: 'badge-info',
+  Finishing: 'badge-info',
+  Available: 'badge-ok',
+  Faulted: 'badge-error',
+};
+
+/** "สถานะหัวตอนเกิด" as text, for the CSV: "Charging", or "H1 Charging / H2 Available" for the whole cabinet. */
+function headStateText(states: (HeadStateAtFault | null)[] | undefined): string {
+  if (!states) return '';
+  const one = (s: HeadStateAtFault | null) => s?.state ?? 'unknown';
+  return states.length === 1 ? one(states[0]) : states.map((s, i) => `H${s?.head ?? i + 1} ${one(s)}`).join(' / ');
+}
+const headStateRaw = (states: (HeadStateAtFault | null)[] | undefined) =>
+  (states ?? []).map(s => (s ? `H${s.head}: ${s.raw}` : '')).filter(Boolean).join(' / ');
+
+/**
+ * "สถานะหัวตอนเกิด" cell: the head's PLC state just before the fault (lib/faultHeadState.ts).
+ * `missing` = why there is no value at all for this row.
+ */
+function HeadStateCell({ states, missing, pending }: { states: (HeadStateAtFault | null)[] | undefined; missing: string; pending?: boolean }) {
+  if (!states && pending) {
+    return <td style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }} title="กำลังอ่านสถานะหัวจาก StatePLC — จะแสดงในอีกไม่กี่วินาที">กำลังโหลด…</td>;
+  }
+  if (!states) return <td style={{ color: 'var(--text-muted)' }} title={missing}>—</td>;
+  const many = states.length > 1;
+  return (
+    <td style={{ whiteSpace: 'nowrap' }}>
+      <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
+        {states.map((s, i) => s ? (
+          <span key={i} className={`badge ${HEAD_STATE_BADGE[s.state]}`} style={{ fontSize: 11 }}
+            title={`PLC: ${s.raw} · ข้อมูล ${fmtDateTime(s.at)}${withVehicle(s.state) ? ' · มีรถเสียบอยู่' : ''}`}>
+            {many ? `H${s.head} ` : ''}{s.state}
+          </span>
+        ) : (
+          <span key={i} className="badge badge-offline" style={{ fontSize: 11 }} title="ไม่มีข้อมูล PLC ใน 15 นาทีก่อนเกิด fault (สถานี offline หรือ PLC ไม่ส่งข้อมูล)">
+            {many ? `H${i + 1} ` : ''}ไม่ทราบ
+          </span>
+        ))}
+      </span>
+    </td>
+  );
+}
+
 function toCsv(episodes: FaultEpisodeJson[]): string {
   const esc = (v: unknown) => {
     const s = v === null || v === undefined ? '' : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ['start', 'end', 'durationSec', 'connector', 'errorCode', 'vendorErrorCodes', 'bit', 'meaning', 'meaning_source', 'info', 'open', 'endUnknown'];
+  const head = ['start', 'end', 'durationSec', 'connector', 'head_state_at_fault', 'head_state_plc', 'errorCode', 'vendorErrorCodes', 'bit', 'meaning', 'meaning_source', 'info', 'open', 'endUnknown'];
   const lines = episodes.map(e => {
     const d = describeFault(e.errorCode, e.vendorErrorCodes);
-    return [e.start, e.end, e.durationSec, e.connectorId, e.errorCode, e.vendorErrorCodes.join(' '), d?.bit, meaningText(d), d?.sourceLabel, e.info, e.open, e.endUnknown].map(esc).join(',');
+    return [e.start, e.end, e.durationSec, e.connectorId, headStateText(e.headStates), headStateRaw(e.headStates), e.errorCode, e.vendorErrorCodes.join(' '), d?.bit, meaningText(d), d?.sourceLabel, e.info, e.open, e.endUnknown].map(esc).join(',');
   });
   return [head.join(','), ...lines].join('\n');
 }
@@ -174,14 +223,19 @@ const dateInputStyle: React.CSSProperties = {
   fontSize: 11, fontFamily: 'inherit', padding: '2px 2px', border: 'none', background: 'transparent', color: 'var(--text-primary)',
 };
 
-export default function FaultPanel({ stationId, data, loading, error, range, onRangeChange }: {
+export default function FaultPanel({ stationId, data, loading, error, range, onRangeChange, refreshing = false, updatedAt = null, onRefresh }: {
   stationId: string;
+  /** While `loading` with data: the previous range's data, kept on screen until the new range arrives. */
   data: StationFaultDetail | null;
   loading: boolean;
   error: string | null;
   /** Window shown (last N days, or from–to dates), and how to change it — the page owns it because it fetches the data. */
   range: FaultRange;
   onRangeChange: (range: FaultRange) => void;
+  /** A request is running; when the shown data was received; refresh now. */
+  refreshing?: boolean;
+  updatedAt?: number | null;
+  onRefresh?: () => void;
 }) {
   const [head, setHead] = useState<number | 'all'>('all');
   const [day, setDay] = useState<string | null>(null);   // YYYY-MM-DD (Bangkok) or null = every day
@@ -250,10 +304,10 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
 
   const download = () => {
     const csv = legacy
-      ? ['time,connector,message,bit,meaning,meaning_source,counted_as_fault', ...logRows.map(r => {
+      ? ['time,connector,head_state_at_fault,head_state_plc,message,bit,meaning,meaning_source,counted_as_fault', ...logRows.map(r => {
           const d = describeFault(r.text);
           const q = (v: string | undefined) => `"${(v ?? '').replace(/"/g, '""')}"`;
-          return [r.at, r.connectorId, q(r.text), q(d?.bit), q(meaningText(d)), q(d?.sourceLabel ?? ''), r.fault].join(',');
+          return [r.at, r.connectorId, q(headStateText(r.headStates)), q(headStateRaw(r.headStates)), q(r.text), q(d?.bit), q(meaningText(d)), q(d?.sourceLabel ?? ''), r.fault].join(',');
         })].join('\n')
       : toCsv(episodes);
     const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' });
@@ -268,6 +322,8 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
   };
 
   const todayKey = bangkokDateKey(new Date(data.generatedAt));
+  const stateMissing = data.headState?.note
+    ?? 'ไม่ได้อ่านสถานะหัว (อ่านเฉพาะ 400 ครั้งล่าสุดต่อการโหลด หรืออ่าน StatePLC ไม่สำเร็จ)';
   const rangeLabel = preset !== null ? `${data.days} วัน` : windowText(data);
 
   return (
@@ -278,6 +334,27 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
           : data.connectors.some(c => c.stateSource === 'script')
             ? 'DB FaultStatus (Auto_reset_plc.py รุ่นใหม่ · บันทึกทั้งตอนเกิด fault และตอนหาย)'
             : `DB FaultStatus เดิม (Auto_reset_plc.py · 1 ข้อความ = ตอนเกิด fault 1 ครั้ง เหมือนที่แจ้ง Telegram · ไม่มีเวลาที่หาย)${data.connectors.some(c => c.stateSource === 'plc') ? ' · สถานะตอนนี้ดูจากสถานะหัวชาร์จที่ PLC ส่งมา' : ''}`}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 11, color: 'var(--text-secondary)' }}>
+        {loading ? (
+          <span style={{ color: 'var(--info-text)' }}>กำลังโหลดช่วงที่เลือก… (ระหว่างนี้แสดงข้อมูล {rangeLabel} เดิม)</span>
+        ) : (
+          <span suppressHydrationWarning>
+            ข้อมูล ณ {fmtTime(data.generatedAt)}
+            {updatedAt !== null && Math.abs(updatedAt - new Date(data.generatedAt).getTime()) > 5_000 && ` · รับเมื่อ ${fmtTime(new Date(updatedAt).toISOString())}`}
+            {' · อัปเดตอัตโนมัติทุก 30 วินาที'}
+          </span>
+        )}
+        {refreshing && !loading && <span style={{ color: 'var(--info-text)' }}>กำลังอัปเดต…</span>}
+        {onRefresh && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onRefresh} disabled={refreshing}
+            style={{ fontSize: 11, padding: '2px 8px' }} title="โหลดข้อมูล fault ใหม่ตอนนี้">
+            ↻ รีเฟรช
+          </button>
+        )}
+        {!!data.headState?.pending && (
+          <span style={{ color: 'var(--text-muted)' }}>กำลังอ่านสถานะหัวตอนเกิดอีก {data.headState.pending} แถว…</span>
+        )}
       </div>
       {error && <div style={{ fontSize: 11, color: 'var(--error-text)' }}>รีเฟรชไม่สำเร็จ: {error} (แสดงข้อมูลล่าสุดที่โหลดได้)</div>}
 
@@ -394,17 +471,18 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
           </div>
         </div>
         <div className="table-wrapper" style={{ marginTop: 10 }}>
-          <table style={{ minWidth: legacy ? 720 : 1000, fontSize: 12 }}>
+          <table style={{ minWidth: legacy ? 820 : 1100, fontSize: 12 }}>
             {data.source === 'legacy' ? (
-              <thead><tr><th>เวลา</th><th>หัว</th><th>fault</th><th>บิต</th><th>ความหมาย</th></tr></thead>
+              <thead><tr><th>เวลา</th><th>หัว</th><th title="สถานะหัวชาร์จจาก PLC ก่อนเกิด fault">สถานะหัวตอนเกิด</th><th>fault</th><th>บิต</th><th>ความหมาย</th></tr></thead>
             ) : (
-              <thead><tr><th>เริ่ม</th><th>จบ</th><th>นาน</th><th>หัว</th><th>errorCode</th><th>vendorErrorCode</th><th>บิต</th><th>ความหมาย</th><th>info</th></tr></thead>
+              <thead><tr><th>เริ่ม</th><th>จบ</th><th>นาน</th><th>หัว</th><th title="สถานะหัวชาร์จจาก PLC ก่อนเกิด fault">สถานะหัวตอนเกิด</th><th>errorCode</th><th>vendorErrorCode</th><th>บิต</th><th>ความหมาย</th><th>info</th></tr></thead>
             )}
             <tbody>
               {legacy ? pageLog.map((r, i) => (
                 <tr key={`${r.at}-${r.connectorId}-${i}`} style={r.fault ? undefined : { color: 'var(--text-secondary)' }}>
                   <td suppressHydrationWarning style={r.fault ? undefined : { color: 'var(--text-secondary)' }}>{fmtDateTime(r.at)}</td>
                   <td style={r.fault ? undefined : { color: 'var(--text-secondary)' }}>{connectorLabel(r.connectorId)}</td>
+                  {r.fault ? <HeadStateCell states={r.headStates} missing={stateMissing} pending={r.headStatesPending} /> : <td />}
                   <td style={r.fault ? undefined : { color: 'var(--text-secondary)' }}>
                     {r.text}
                     {r.kind === 'clear'
@@ -423,6 +501,7 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
                     {e.open ? `กำลังเกิด · ${formatDurationTh(sinceSec(e.start))}` : formatDurationTh(e.durationSec)}
                   </td>
                   <td>{connectorLabel(e.connectorId)}</td>
+                  <HeadStateCell states={e.headStates} missing={stateMissing} pending={e.headStatesPending} />
                   <td>{e.errorCode || '—'}</td>
                   <td>{e.vendorErrorCodes.join(', ') || '—'}</td>
                   <BitCells info={describeFault(e.errorCode, e.vendorErrorCodes)} />
@@ -430,7 +509,7 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
                 </tr>
               ))}
               {(legacy ? pageLog.length : pageRows.length) === 0 && (
-                <tr><td colSpan={legacy ? 5 : 9} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem' }}>{activeDay ? `ไม่มี fault วันที่ ${fmtDay(activeDay)}` : `ไม่มี fault ในช่วง ${rangeLabel}`}</td></tr>
+                <tr><td colSpan={legacy ? 6 : 10} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem' }}>{activeDay ? `ไม่มี fault วันที่ ${fmtDay(activeDay)}` : `ไม่มี fault ในช่วง ${rangeLabel}`}</td></tr>
               )}
             </tbody>
           </table>
@@ -452,6 +531,9 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
             ? 'FaultStatus DB · Auto_reset_plc.py รุ่นใหม่บันทึกตอนบิต fault เปลี่ยน 0 → 1 และ 1 → 0 (- CLEARED) · ข้อความเก่าก่อนอัปเดตสคริปต์ไม่มีเวลาที่หาย'
             : 'FaultStatus DB · Auto_reset_plc.py บันทึก 1 ข้อความตอนบิต fault เปลี่ยน 0 → 1 (เหมือน Telegram) · ไม่บันทึกตอนหาย จึงไม่มีเวลาจบ / ระยะเวลา')
           : '_fault_status_log (group by episodeId · จบ = ข้อความ fault:false · นาน = เวลาจบ − เวลาเริ่ม)'}</Source>
+        <Source>สถานะหัวตอนเกิด: {data.headState?.collection
+          ? `StatePLC.${data.headState.collection} · สถานะล่าสุดที่ PLC ส่งก่อนเวลาเกิด fault (ไม่เกิน 15 นาที) · ข้าม Fault ที่ PLC เห็นก่อน OCPP ไม่เกิน 60 วินาที · ชี้ที่ป้ายเพื่อดูค่าจาก PLC`
+          : (data.headState?.note ?? '—')}</Source>
       </section>
     </div>
   );

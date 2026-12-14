@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { use } from 'react';
 import { useStations, useDashboard } from '@/lib/hooks/useStations';
 import HeartbeatPanel   from '@/components/HeartbeatPanel';
-import PowerModulePanel from '@/components/PowerModulePanel';
 import MeterPanel       from '@/components/MeterPanel';
 import TempPanel        from '@/components/TempPanel';
 import FanRPMPanel      from '@/components/FanRPMPanel';
 import MqttScriptPanel  from '@/components/MqttScriptPanel';
 import PlcPanel         from '@/components/PlcPanel';
 import VseccLogPanel    from '@/components/VseccLogPanel';
+import VectorRelayCard  from '@/components/VectorRelayCard';
 import FaultPanel, { FaultBanner } from '@/components/FaultPanel';
 import { useStationFaults, type FaultRange } from '@/lib/hooks/useFaults';
 import CopyButton, { ZerotierCopy } from '@/components/ui/CopyButton';
@@ -23,35 +23,37 @@ import { useSessionAccess } from '@/components/SessionProvider';
 const TABS = [
   { id: 'fault',       label: '⚠  Fault'          },
   { id: 'heartbeat',   label: '♡  Heartbeat'     },
-  { id: 'powermodule', label: '⚡ Power Module'   },
+  { id: 'plc',         label: '▤  PLC'            },
   { id: 'meter',       label: '▣  Meter'          },
   { id: 'temperature', label: '◉  Temperature'    },
   { id: 'fanrpm',      label: '◎  Fan RPM'        },
   { id: 'scripts',     label: '◈  MQTT Scripts'   },
-  { id: 'plc',         label: '▤  PLC'            },
 ];
 const VECTOR_TABS = [
   { id: 'vsecclog',    label: '☰  Manager Log'    },
 ];
 
 export default function StationPage({ params }: { params: Promise<{ id: string }> }) {
-  const { canEdit } = useSessionAccess();
+  const { canEdit, isAdmin } = useSessionAccess();
   const { id }      = use(params);
   const [tab, setTab] = useState('fault');
 
-  const { stations } = useStations();
+  const { stations, loading: stationsLoading } = useStations();
   const { data, loading: dashLoading } = useDashboard(id);
 
   const station = stations.find(s => s.id === id || s.name === id);
   const [faultRange, setFaultRange] = useState<FaultRange>({ days: 7 });
-  const faults  = useStationFaults(station?.id ?? null, faultRange);
+  // Station links carry the station id, so the fault data starts loading with the page (not after the
+  // station list has arrived). Once the list is in, the matched station's id is used.
+  const faults  = useStationFaults(station?.id ?? (stationsLoading ? id : null), faultRange);
+  // null while /api/dashboard is still loading: the header and the Fault tab show without waiting for it.
   const status  = data ? (
     data.heartbeats.every(h => h.online) ? 'online'
     : data.heartbeats.every(h => !h.online) ? 'offline'
     : 'degraded'
-  ) as 'online' | 'degraded' | 'offline' : 'offline';
+  ) as 'online' | 'degraded' | 'offline' : null;
 
-  if (dashLoading) {
+  if (!station && stationsLoading) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
         Loading station data...
@@ -59,7 +61,7 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
     );
   }
 
-  if (!station || !data) {
+  if (!station) {
     return (
       <div>
         <Link href="/" style={{ fontSize: 12, color: 'var(--info-text)', textDecoration: 'none' }}>← Overview</Link>
@@ -75,17 +77,17 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
     degraded: { badge: 'badge-warn',  led: 'led-warn led-pulse'  },
     offline:  { badge: 'badge-error', led: 'led-error'           },
   };
-  const { badge, led } = statusMap[status];
+  const { badge, led } = status ? statusMap[status] : { badge: 'badge-offline', led: '' };
 
   const warranty = warrantyStatus(station.commissioningDate, station.warrantyYears);
   const qrHeads  = Array.from({ length: Math.max(1, station.chargerHeads || 1) }, (_, i) => i + 1)
     .map(head => ({ head, code: qrCodeForHead(station.qrCodes, head) }));
   const hasQr    = qrHeads.some(q => q.code);
-  const latest  = data.meterHistory[data.meterHistory.length - 1];
-  const pmTotal = data.powerModuleHeads.reduce((s, h) => s + (h.online ? h.pmCount : 0), 0);
-  const pmPower = data.powerModuleHeads.reduce((s, h) => s + (h.online ? h.powerKw : 0), 0);
-  const fanCount = Object.values(data.fanData.fans).filter(r => r > 0).length;
-  const fanTotal = Object.keys(data.fanData.fans).length;
+  const latest  = data ? data.meterHistory[data.meterHistory.length - 1] : undefined;
+  const pmTotal = data ? data.powerModuleHeads.reduce((s, h) => s + (h.online ? h.pmCount : 0), 0) : 0;
+  const pmPower = data ? data.powerModuleHeads.reduce((s, h) => s + (h.online ? h.powerKw : 0), 0) : 0;
+  const fanCount = data ? Object.values(data.fanData.fans).filter(r => r > 0).length : 0;
+  const fanTotal = data ? Object.keys(data.fanData.fans).length : 0;
 
   return (
     <div>
@@ -104,12 +106,12 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
               <h1 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>{station.displayName}</h1>
               <ZerotierCopy ip={station.zerotierIp} size={20} />
               <span className={`badge ${badge}`}>
-                <span className={`led ${led}`} />
-                {status.toUpperCase()}
+                {led && <span className={`led ${led}`} />}
+                {status ? status.toUpperCase() : dashLoading ? 'LOADING…' : 'NO DATA'}
               </span>
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-              {station.chargerHeads} charger head{station.chargerHeads > 1 ? 's' : ''} · Router: {data.routerData.connstate}
+              {station.chargerHeads} charger head{station.chargerHeads > 1 ? 's' : ''} · Router: {data ? data.routerData.connstate : '…'}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
               <span style={{ fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>ZeroTier</span>
@@ -183,7 +185,12 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
           {canEdit && <Link href={`/config?edit=${station.id}`} className="btn btn-secondary btn-sm">◧ Config</Link>}
         </div>
 
-        {/* Quick stats */}
+        {/* Quick stats (need /api/dashboard) */}
+        {!data ? (
+          <div style={{ marginTop: 16, fontSize: 11, color: dashLoading ? 'var(--text-muted)' : 'var(--error-text)' }}>
+            {dashLoading ? 'กำลังโหลดข้อมูลสถานี…' : 'โหลดข้อมูลสถานีไม่ได้ (จะลองใหม่อัตโนมัติ)'}
+          </div>
+        ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8, marginTop: 16 }}>
           {[
             {
@@ -239,6 +246,7 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
             </div>
           ))}
         </div>
+        )}
       </div>
 
       <FaultBanner data={faults.data} />
@@ -254,22 +262,36 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
 
       {/* Panel content */}
       <div style={{ paddingTop: '0.5rem' }}>
-        {tab === 'fault'       && <FaultPanel stationId={station.id} data={faults.data} loading={faults.loading} error={faults.error} range={faultRange} onRangeChange={setFaultRange} />}
-        {tab === 'heartbeat'   && <HeartbeatPanel   heartbeats={data.heartbeats} />}
-        {tab === 'powermodule' && <PowerModulePanel  heads={data.powerModuleHeads} stationId={station.id}
-          expectedPmHead1={station.expectedPmHead1 ?? station.expectedPmPerHead}
-          expectedPmHead2={station.expectedPmHead2 ?? station.expectedPmPerHead}
-          plcData={data.plcData}
-          detail={data.pmDetail ?? null}
-          pmCollection={station.mongoCollections?.powerModule ?? ''}
-          stationName={station.name}
-          controllerType={station.controllerType} />}
-        {tab === 'meter'       && <MeterPanel        history={data.meterHistory}   meterLive={data.meterLive} stationId={station.id} chargerHeads={station.chargerHeads} />}
-        {tab === 'temperature' && <TempPanel         routerData={data.routerData}  tempHistory={data.tempHistory} stationId={station.id} />}
-        {tab === 'fanrpm'      && <FanRPMPanel       fanData={data.fanData}        stationId={station.id} />}
-        {tab === 'scripts'     && <MqttScriptPanel   scripts={data.scripts}        stationId={station.id} />}
+        {tab === 'fault'       && <FaultPanel stationId={station.id} data={faults.data} loading={faults.loading} error={faults.error} range={faultRange} onRangeChange={setFaultRange}
+          refreshing={faults.refreshing} updatedAt={faults.updatedAt} onRefresh={faults.refresh} />}
+        {/* The other tabs need /api/dashboard */}
+        {tab !== 'fault' && tab !== 'vsecclog' && !data && (
+          <div className="card" style={{ textAlign: 'center', padding: '3rem', color: dashLoading ? 'var(--text-muted)' : 'var(--error-text)' }}>
+            {dashLoading ? 'Loading station data...' : 'โหลดข้อมูลสถานีไม่ได้ (จะลองใหม่อัตโนมัติ)'}
+          </div>
+        )}
+        {tab === 'heartbeat'   && data && <HeartbeatPanel   heartbeats={data.heartbeats} />}
+        {tab === 'meter'       && data && <MeterPanel        history={data.meterHistory}   meterLive={data.meterLive} stationId={station.id} chargerHeads={station.chargerHeads} />}
+        {tab === 'temperature' && data && <TempPanel         routerData={data.routerData}  tempHistory={data.tempHistory} stationId={station.id} />}
+        {tab === 'fanrpm'      && data && <FanRPMPanel       fanData={data.fanData}        stationId={station.id} />}
+        {tab === 'scripts'     && data && <MqttScriptPanel   scripts={data.scripts}        stationId={station.id} />}
         {tab === 'vsecclog'    && station.controllerType === 'vector' && <VseccLogPanel stationId={station.id} />}
-        {tab === 'plc'         && <PlcPanel          plcData={data.plcData}        stationId={station.id} chargerHeads={station.chargerHeads} />}
+        {/* Vector only, admins only: Reset relay → MQTT OCPP/<OCPPSTATION>/RelayResetVSECC.
+            (Reboot controller via vSECC API = components/VectorRebootCard.tsx, parked 2026-12-14.) */}
+        {tab === 'plc' && isAdmin && station.controllerType === 'vector' && (
+          <VectorRelayCard stationId={station.id} />
+        )}
+        {/* PLC tab also holds the power modules (the Power Module tab was merged in) */}
+        {tab === 'plc'         && data && <PlcPanel          plcData={data.plcData}        stationId={station.id} chargerHeads={station.chargerHeads}
+          pm={{
+            heads: data.powerModuleHeads,
+            expectedPmHead1: station.expectedPmHead1 ?? station.expectedPmPerHead,
+            expectedPmHead2: station.expectedPmHead2 ?? station.expectedPmPerHead,
+            detail: data.pmDetail ?? null,
+            pmCollection: station.mongoCollections?.powerModule ?? '',
+            stationName: station.name,
+            controllerType: station.controllerType,
+          }} />}
       </div>
     </div>
   );

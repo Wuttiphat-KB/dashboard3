@@ -32,6 +32,8 @@ const ACTIONS: { id: string; label: string }[] = [
   { id: 'energy_export',      label: 'Energy export' },
   { id: 'vsecc_log_view',     label: 'vSECC log viewed' },
   { id: 'vsecc_log_download', label: 'vSECC log downloaded' },
+  { id: 'vsecc_reboot',       label: 'vSECC reboot' },
+  { id: 'vsecc_relay_reset',  label: 'vSECC relay reset' },
 ];
 const actionLabel = (id: string) => ACTIONS.find(a => a.id === id)?.label || id;
 const PAGE_SIZE = 100;

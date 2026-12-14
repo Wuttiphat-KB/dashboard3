@@ -6,12 +6,19 @@ import { loadStations } from '@/lib/stationRepository';
 import { stationStatus, stalePlcState } from '@/lib/liveData';
 import { NO_DATA } from '@/lib/noDataLabels';
 import { pmDetailView } from '@/lib/pmDetail';
+import { firstTimeoutBit } from '@/lib/v2gSession';
 
 const STATION_DB = 'Station';
 
 /** A status string from the PLC payload, or NO_DATA.notReported when the key is missing. */
 const devStatus = (p: Record<string, unknown>, key: string): string =>
   p[key] != null ? String(p[key]) : NO_DATA.notReported;
+
+/** PLC values arrive as strings ("360.6") and sometimes null / "var not found" → 0. */
+const num = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : Number(String(v ?? '').trim());
+  return Number.isFinite(n) ? n : 0;
+};
 
 // This route is refetched by every open station page on WebSocket traffic, and
 // it reads history collections that hold millions of docs. Cache per station so
@@ -218,7 +225,31 @@ async function buildDashboard(id: string) {
     let plcData = null;
     if (lastPlc || plcStale) {
       const p = plcStale ? {} : lastPlc;
+      // Emergency stop. Vector: emergencyActive (estop pressed or loop broken, server/modules/vector.ts).
+      // Phoenix: bit 32 "EMERGENCY STOP" of the Fault_Alarm_OCPP bit string that the Pi5 sends as
+      // faultAlarmOcppN (string index = bit number, as Auto_reset_plc.py reads it).
+      // null = unknown: not live, or the string is too short (a failed PLC read sends "0").
+      const pr = p as Record<string, unknown>;
+      const estopBit = (h: number): boolean | null => {
+        const bits = String(pr[`faultAlarmOcpp${h}`] ?? '').trim();
+        return bits.length > 32 ? bits[32] === '1' : null;
+      };
+      let emergencyStop: boolean | null = null;
+      let emergencyHeads: number[] = [];
+      if (!plcStale) {
+        if (typeof pr.emergencyActive === 'boolean') {
+          emergencyStop = pr.emergencyActive;
+        } else {
+          const bits = [estopBit(1), estopBit(2)];
+          if (bits.some(b => b !== null)) {
+            emergencyHeads = bits.flatMap((b, i) => (b ? [i + 1] : []));
+            emergencyStop = emergencyHeads.length > 0;
+          }
+        }
+      }
       plcData = {
+        emergencyStop,
+        emergencyHeads,
         live: !plcStale,
         head1: {
           head: 1,
@@ -227,6 +258,24 @@ async function buildDashboard(id: string) {
           powerKw:         Number(p['powerKw1'] ?? p['H1 powerKw'] ?? 0),
           presentVoltage:  Number(p['presentVoltage1'] ?? 0),
           presentCurrent:  Number(p['presentCurrent1'] ?? 0),
+          targetVoltage:   Number(p['targetVoltage1'] ?? 0),
+          targetCurrent:   Number(p['targetCurrent1'] ?? 0),
+          maxPower:        Number(p['maxPower1'] ?? 0),
+          // Keys as PLCParameter.py (Pi5) sends them; Vector cabinets send none of these → 0.
+          maxVoltage:        num(p['maxVoltage1']),
+          maxCurrent:        num(p['maxCurrent1']),
+          powerLimit:        num(p['powerLimit1']),   // GV.Powerout
+          dynamicMaxCurrent: num(p['dynamicMaxCurrent1']),
+          measuredVoltage:   num(p['measuredVoltage1']),
+          measuredCurrent:   num(p['measuredCurrent1']),
+          iRessState:        num(p['iRessState1']),
+          cpStatus:          num(p['CPStatus1'] ?? p['icp1']),
+          icp:               num(p['icp1']),
+          usl:               num(p['usl1']),
+          insulationFault:   num(p['insulationFault1']),
+          warningInsulation: num(p['warningInsulation1']),
+          // V2G state is usl1 (usiLinkStateCcs, 1–15); this is the stage that timed out, if any.
+          sessionFaultBit:   plcStale ? null : firstTimeoutBit(pr['faultAlarmOcpp1']),
           temp1Head:       Number(p['temp1Head1'] ?? 0),
           temp2Head:       Number(p['temp2Head1'] ?? 0),
           tempPowerModule: Number(p['tempPowerModule1'] ?? 0),
@@ -242,6 +291,24 @@ async function buildDashboard(id: string) {
           powerKw:         Number(p['powerKw2'] ?? p['H2 powerKw'] ?? 0),
           presentVoltage:  Number(p['presentVoltage2'] ?? 0),
           presentCurrent:  Number(p['presentCurrent2'] ?? 0),
+          targetVoltage:   Number(p['targetVoltage2'] ?? 0),
+          targetCurrent:   Number(p['targetCurrent2'] ?? 0),
+          maxPower:        Number(p['maxPower2'] ?? 0),
+          // Keys as PLCParameter.py (Pi5) sends them; Vector cabinets send none of these → 0.
+          maxVoltage:        num(p['maxVoltage2']),
+          maxCurrent:        num(p['maxCurrent2']),
+          powerLimit:        num(p['powerLimit2']),   // GV.Powerout
+          dynamicMaxCurrent: num(p['dynamicMaxCurrent2']),
+          measuredVoltage:   num(p['measuredVoltage2']),
+          measuredCurrent:   num(p['measuredCurrent2']),
+          iRessState:        num(p['iRessState2']),
+          cpStatus:          num(p['CPStatus2'] ?? p['icp2']),
+          icp:               num(p['icp2']),
+          usl:               num(p['usl2']),
+          insulationFault:   num(p['insulationFault2']),
+          warningInsulation: num(p['warningInsulation2']),
+          // V2G state is usl2 (usiLinkStateCcs, 1–15); this is the stage that timed out, if any.
+          sessionFaultBit:   plcStale ? null : firstTimeoutBit(pr['faultAlarmOcpp2']),
           temp1Head:       Number(p['temp1Head2'] ?? 0),
           temp2Head:       Number(p['temp2Head2'] ?? 0),
           tempPowerModule: Number(p['tempPowerModule2'] ?? 0),
@@ -255,6 +322,13 @@ async function buildDashboard(id: string) {
         hmiStatus:  plcStale ?? devStatus(p, 'HMI_status'),
         plc1Status: plcStale ?? devStatus(p, 'PLC1_status'),
         plc2Status: plcStale ?? devStatus(p, 'PLC2_status'),
+        lem1Status: plcStale ?? devStatus(p, 'LEM1_status'),
+        lem2Status: plcStale ?? devStatus(p, 'LEM2_status'),
+        // BME280 in the cabinet + Pi5 CPU (PLCParameter.py); 0 when not sent.
+        ambientTemp:     num(p['ambientTemp']),
+        ambientHum:      num(p['ambientHum']),
+        ambientPressure: num(p['ambientPressure']),
+        pi5Temp:         num(p['pi5_temp']),
         timestamp: lastPlc?.timestamp || '',
       };
     }

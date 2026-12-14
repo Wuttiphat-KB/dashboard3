@@ -19,7 +19,8 @@ export type AuditAction =
   | 'customer_create' | 'customer_rename' | 'customer_delete'
   | 'station_save' | 'station_delete'
   | 'alert_ack' | 'energy_export'
-  | 'vsecc_log_view' | 'vsecc_log_download';
+  | 'vsecc_log_view' | 'vsecc_log_download'
+  | 'vsecc_reboot' | 'vsecc_relay_reset';
 
 export interface AuditActor { username: string; role?: string; customer?: string }
 

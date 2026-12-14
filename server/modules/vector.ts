@@ -25,6 +25,7 @@ import { getStationDb, getDbByName } from '../mongo';
 import { NO_DATA, cpUnmapped } from '../../lib/noDataLabels';
 import { rawPmCount, resolvePmCount, type HeadPmState } from '../../lib/vectorPmCount';
 import { normalizePmDetail } from '../../lib/pmDetail';
+import { v2gStateFromName } from '../../lib/v2gSession';
 
 const PM_DB       = 'PowerModule';
 const STATEPLC_DB = 'StatePLC';
@@ -130,6 +131,14 @@ async function syncPlcDataFromVector(stationId: string, vp: any): Promise<void> 
     presentVoltage2: num(c2.meas_v),
     presentCurrent1: num(c1.meas_i),
     presentCurrent2: num(c2.meas_i),
+    // Requested by the vehicle (BMS) — Phoenix's targetVoltage/targetCurrent.
+    targetVoltage1: num(c1.req_v),
+    targetVoltage2: num(c2.req_v),
+    targetCurrent1: num(c1.req_i),
+    targetCurrent2: num(c2.req_i),
+    // V2G stage as the Phoenix usiLinkStateCcs number (1–15, 0 = idle) — PLC tab stepper.
+    usl1: v2gStateFromName(c1.session_state),
+    usl2: v2gStateFromName(c2.session_state),
 
     // Cable terminal temps — Vector marks broken sensors via `temps.faulty`.
     // When a sensor is in that list the raw value is null; num(null)→0 so the
@@ -461,6 +470,9 @@ export function initVectorHandler(): void {
       powerKw1: num(c1.power_kw), powerKw2: num(c2.power_kw),
       presentVoltage1: num(c1.meas_v), presentVoltage2: num(c2.meas_v),
       presentCurrent1: num(c1.meas_i), presentCurrent2: num(c2.meas_i),
+      targetVoltage1: num(c1.req_v), targetVoltage2: num(c2.req_v),
+      targetCurrent1: num(c1.req_i), targetCurrent2: num(c2.req_i),
+      usl1: v2gStateFromName(c1.session_state), usl2: v2gStateFromName(c2.session_state),
       temp1Head1: num(temps.t1), temp2Head1: num(temps.t2),
       temp1Head2: num(temps.t3), temp2Head2: num(temps.t4),
       insulationFault1: num(iso.iso1) === 1 ? 0 : 1,
