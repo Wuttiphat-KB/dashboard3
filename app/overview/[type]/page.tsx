@@ -9,6 +9,8 @@ import WarrantyBadge from '@/components/ui/WarrantyBadge';
 import { warrantyStatus } from '@/lib/warranty';
 import { NO_DATA, isNoDataState } from '@/lib/noDataLabels';
 import { isPmStale, pmSilentFor, PM_TEMP_WARN_C } from '@/lib/pmStatus';
+import { classifyState } from '@/lib/charging';
+import { STATE_STYLE, fmtKw } from '@/components/charging/chargingUi';
 
 const OVERVIEW_TYPES = [
   { id: 'heartbeat',   label: 'Heartbeat'    },
@@ -145,7 +147,47 @@ function ChargeStateBadge({ state, powerKw, soc }: { state: string; powerKw: num
 // red instead — red border and red head blocks, like the Heartbeat page.
 // A head whose last PM report is over a day old (lib/pmStatus.ts) gets a
 // yellow block and "PM ไม่ส่งข้อมูล N วัน"; the badges don't change for it.
-// The head's charge state is not shown here — the Charging page has it.
+// Each head has two columns: Power Module (count, PM temp) and Charging (state
+// from the live PLC payload, kW · SOC while charging — HeadChargeState). The
+// Charging page was merged into this one (2026-12-14, design option 4).
+// PM temp at or above PM_TEMP_WARN_C is shown in red, without a "(≥ 60 °C)" note.
+// All cards are the same height (grid rows 1fr, set where the grid is rendered)
+// and the heads of a card share its height equally.
+// ── Charge state of one head (Power Module card, right column) ───────────────
+// Same colours as the old Charging page (lib/charging.ts classifyState +
+// STATE_STYLE): Charging amber + pulsing, Ready / Available green, PreCharge /
+// Finishing / Connected blue, Fault red, Offline and no-data labels grey.
+// While charging: kW large + SOC as text (no SOC bar). The thin border keeps the
+// badge readable on the head block's own green / yellow / red background.
+function HeadChargeState({ state, powerKw, soc }: { state: string; powerKw: number; soc: number }) {
+  const cls = classifyState(state);
+  const st  = STATE_STYLE[cls];
+  return (
+    <>
+      <span
+        className={`badge ${st.badge}`}
+        style={{ fontSize: 11, maxWidth: '100%', border: '1px solid color-mix(in srgb, currentColor 40%, transparent)' }}
+      >
+        <span className={`led ${st.led}`} style={st.ledStyle} />
+        {state}
+      </span>
+      {cls === 'charging' && (
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap', marginTop: 5 }}>
+          <span style={{ fontSize: 20, fontWeight: 800, fontFamily: 'monospace', lineHeight: 1, color: 'var(--warn-text)' }}>
+            {fmtKw(powerKw)} kW
+          </span>
+          <span style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-secondary)' }}>SOC {soc}%</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Small caps label over the head block's two columns. */
+const PM_COL_LABEL: React.CSSProperties = {
+  fontSize: 10, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4,
+};
+
 function PowerModuleCard({ station, data }: { station: Station; data: StationDashboardData }) {
   const numHeads = station.chargerHeads || 2;
   const plcHeads = numHeads >= 2 ? [data.plcData.head1, data.plcData.head2] : [data.plcData.head1];
@@ -177,7 +219,8 @@ function PowerModuleCard({ station, data }: { station: Station; data: StationDas
 
   return (
     <Shell station={station} data={data} customBadge={cardBadge} borderColor={cardBorder}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {/* Heads share the card's height equally (cards are made equal height by the grid). */}
+      <div style={{ display: 'grid', gridAutoRows: '1fr', gap: 8, flex: 1 }}>
         {data.powerModuleHeads.map(h => {
           const exp = expFor(h.head);
           const missing = Math.max(0, exp - h.pmCount);
@@ -194,45 +237,55 @@ function PowerModuleCard({ station, data }: { station: Station; data: StationDas
           const hot    = tempC !== null && tempC >= PM_TEMP_WARN_C;
 
           return (
-            <div key={h.head} style={{ padding: '10px 12px', background: bg, borderRadius: 8, border: `1px solid ${border}` }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <div style={{
-                    width: 22, height: 22, borderRadius: 4,
-                    background: 'var(--info-bg)', color: 'var(--info-text)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 12, fontWeight: 700,
-                  }}>{h.head}</div>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Head {h.head}</span>
+            <div key={h.head} style={{
+              padding: '10px 12px', background: bg, borderRadius: 8, border: `1px solid ${border}`,
+              display: 'flex', flexDirection: 'column', gap: 8,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <div style={{
+                  width: 22, height: 22, borderRadius: 4,
+                  background: 'var(--info-bg)', color: 'var(--info-text)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 12, fontWeight: 700,
+                }}>{h.head}</div>
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Head {h.head}</span>
+              </div>
+              {/* Two columns (design option 4, 2026-12-14): Power Module left, Charging right. */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+                <div style={{ paddingRight: 12, borderRight: '1px solid var(--border)', minWidth: 0 }}>
+                  <div style={PM_COL_LABEL}>Power Module</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                    <span style={{ fontSize: 26, fontWeight: 900, color, lineHeight: 1 }}>{h.pmCount}</span>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>/ {exp}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
+                    temp{' '}
+                    <span style={{
+                      fontSize: 13, fontWeight: 700, fontFamily: 'monospace',
+                      color: hot ? 'var(--error-text)' : tempC === null ? 'var(--text-muted)' : 'var(--text-primary)',
+                    }}>
+                      {tempC === null ? '—' : `${Number.isInteger(tempC) ? tempC : tempC.toFixed(1)} °C`}
+                    </span>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                  <span style={{ fontSize: 28, fontWeight: 900, color, lineHeight: 1 }}>
-                    {h.pmCount}
-                  </span>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>/ {exp} PM</span>
+                <div style={{ minWidth: 0 }}>
+                  <div style={PM_COL_LABEL}>Charging</div>
+                  {plc
+                    ? <HeadChargeState state={plc.chargeState} powerKw={plc.powerKw} soc={plc.soc} />
+                    : <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>—</span>}
                 </div>
               </div>
               {missing > 0 && (
-                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-text)', marginBottom: 6 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-text)' }}>
                   ⚠ {missing} module{missing > 1 ? 's' : ''} missing
                 </div>
               )}
               {stale && (
-                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-text)', marginBottom: 6 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-text)' }}>
                   ⚠ PM ไม่ส่งข้อมูล {pmSilentFor(h.timestamp)}
                 </div>
               )}
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 6 }}>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>PM temp</span>
-                <span style={{
-                  fontSize: 14, fontWeight: 700, fontFamily: 'monospace',
-                  color: hot ? 'var(--error-text)' : tempC === null ? 'var(--text-muted)' : 'var(--text-primary)',
-                }}>
-                  {tempC === null ? '—' : `${Number.isInteger(tempC) ? tempC : tempC.toFixed(1)} °C`}
-                </span>
-                {hot && <span style={{ fontSize: 11, color: 'var(--error-text)' }}>(≥ {PM_TEMP_WARN_C} °C)</span>}
-              </div>
-              <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-muted)', marginTop: 'auto' }}>
                 {fmtTs(h.timestamp)} · {timeSince(h.timestamp)}
               </div>
             </div>
@@ -804,8 +857,8 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
         { name: 'plc',          description: 'PLC data heartbeat',     mqttTopic: '', lastHeartbeat: fl.scripts?.plc.lastHeartbeat || '',         online: !!fl.scripts?.plc.online,         expectedInterval: 30 },
       ],
       plcData: {
-        head1: { head: 1, chargeState: fl.plcHeads[0]?.chargeState || NO_DATA.noStateField, iRessState: 0, soc: fl.plcHeads[0]?.soc || 0, targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0, powerKw: fl.plcHeads[0]?.powerKw || 0, measuredVoltage: 0, measuredCurrent: 0, temp1Head: 0, temp2Head: 0, tempPowerModule: fl.plcHeads[0]?.pmTempC ?? 0, fanStatus: 0, headError: 0, errorMessage: '', cpStatus: 0, activeMld: 0, insulationFault: 0, warningInsulation: 0, maxPower: 0, maxCurrent: 0, maxVoltage: 0, icp: 0, usl: 0, dynamicMaxCurrent: 0 },
-        head2: { head: 2, chargeState: fl.plcHeads[1]?.chargeState || NO_DATA.noStateField, iRessState: 0, soc: fl.plcHeads[1]?.soc || 0, targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0, powerKw: fl.plcHeads[1]?.powerKw || 0, measuredVoltage: 0, measuredCurrent: 0, temp1Head: 0, temp2Head: 0, tempPowerModule: fl.plcHeads[1]?.pmTempC ?? 0, fanStatus: 0, headError: 0, errorMessage: '', cpStatus: 0, activeMld: 0, insulationFault: 0, warningInsulation: 0, maxPower: 0, maxCurrent: 0, maxVoltage: 0, icp: 0, usl: 0, dynamicMaxCurrent: 0 },
+        head1: { head: 1, chargeState: fl.plcHeads[0]?.chargeState || NO_DATA.noStateField, iRessState: 0, soc: fl.plcHeads[0]?.soc || 0, targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0, powerKw: fl.plcHeads[0]?.powerKw || 0, measuredVoltage: 0, measuredCurrent: 0, temp1Head: 0, temp2Head: 0, tempPowerModule: fl.plcHeads[0]?.pmTempC ?? 0, fanStatus: 0, headError: 0, errorMessage: '', cpStatus: 0, activeMld: 0, insulationFault: 0, warningInsulation: 0, maxPower: 0, maxCurrent: 0, maxVoltage: 0, icp: 0, usl: 0, dynamicMaxCurrent: 0, powerLimit: 0 },
+        head2: { head: 2, chargeState: fl.plcHeads[1]?.chargeState || NO_DATA.noStateField, iRessState: 0, soc: fl.plcHeads[1]?.soc || 0, targetVoltage: 0, targetCurrent: 0, presentVoltage: 0, presentCurrent: 0, powerKw: fl.plcHeads[1]?.powerKw || 0, measuredVoltage: 0, measuredCurrent: 0, temp1Head: 0, temp2Head: 0, tempPowerModule: fl.plcHeads[1]?.pmTempC ?? 0, fanStatus: 0, headError: 0, errorMessage: '', cpStatus: 0, activeMld: 0, insulationFault: 0, warningInsulation: 0, maxPower: 0, maxCurrent: 0, maxVoltage: 0, icp: 0, usl: 0, dynamicMaxCurrent: 0, powerLimit: 0 },
         ambientTemp: 0, ambientHum: 0, ambientPressure: 0, pi5Temp: 0,
         hmiStatus: NO_DATA.notReported, plc1Status: NO_DATA.notReported, plc2Status: NO_DATA.notReported,
         lem1Status: NO_DATA.notReported, lem2Status: NO_DATA.notReported, fanStatus1_8: '0', timestamp: '',
@@ -1139,7 +1192,8 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
       )}
 
       {/* Cards grid */}
-      <div className="overview-grid">
+      {/* Power Module: every card as tall as the tallest one (user 2026-12-14 "ทำกรอบให้เท่ากัน"). */}
+      <div className="overview-grid" style={type === 'powermodule' ? { gridAutoRows: '1fr' } : undefined}>
         {sorted.map(({ station, data }) => {
           if (type === 'heartbeat')   return <HeartbeatCard    key={station.id} station={station} data={data} />;
           if (type === 'powermodule') return <PowerModuleCard  key={station.id} station={station} data={data} />;

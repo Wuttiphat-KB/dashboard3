@@ -44,7 +44,7 @@ const fmtNum = (v: number | null, digits = 1) => (v === null ? '—' : v.toFixed
 const SILENT_VIEWS = new Set(['AC_OFF', 'NO_COMM', 'NO_DATA']);
 const reading = (m: PmModule, v: number | null, digits = 1) => (SILENT_VIEWS.has(m.view ?? '') ? '—' : fmtNum(v, digits));
 
-function ModuleTable({ mods, live, receivedAt }: { mods: PmModule[]; live: boolean; receivedAt: string | null }) {
+export function ModuleTable({ mods, live, receivedAt }: { mods: PmModule[]; live: boolean; receivedAt: string | null }) {
   const total = sumKw(mods);
   const feed  = mods.find(m => m.acFeed);
   const cell  = { padding: '5px 6px', fontFamily: 'monospace', fontSize: 11, textAlign: 'right' as const, color: 'var(--text-secondary)' };

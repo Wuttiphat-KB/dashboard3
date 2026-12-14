@@ -71,6 +71,7 @@ function mockPlcHead(head: number, charging: boolean, seed = 1): PlcHeadData {
     icp:               charging ? 7 : 2,
     usl:               charging ? 13 : 0,
     dynamicMaxCurrent: charging ? 121 : 0,
+    powerLimit:        charging ? 60_000 : 90_000,
   };
 }
 

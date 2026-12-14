@@ -7,6 +7,8 @@
  * "Today" for faults is the Thai calendar day (Asia/Bangkok, UTC+7, no DST).
  */
 
+import type { HeadStateAtFault } from './faultHeadState';
+
 export const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -260,7 +262,17 @@ export function connectorLabel(connectorId: number): string {
 
 // ── JSON shapes served by the API (Dates as ISO strings) ──────────────────
 
-export interface FaultEpisodeJson extends Omit<FaultEpisode, 'start' | 'end'> { start: string; end: string | null }
+export interface FaultEpisodeJson extends Omit<FaultEpisode, 'start' | 'end'> {
+  start: string;
+  end: string | null;
+  /**
+   * Station Fault tab only: the head's state just before the fault started (lib/faultHeadState.ts),
+   * one entry per head (two for connector 0). null entry = no PLC snapshot; absent = not looked up.
+   */
+  headStates?: (HeadStateAtFault | null)[];
+  /** Station Fault tab only: the head state is still being read on the server (filled in on a later poll). */
+  headStatesPending?: true;
+}
 
 export function episodeToJson(e: FaultEpisode): FaultEpisodeJson {
   return { ...e, start: e.start.toISOString(), end: e.end ? e.end.toISOString() : null };
@@ -350,5 +362,16 @@ export interface StationFaultDetail {
     /** "clear" = the fault went off (new script), with how long it lasted when its start is in the window. */
     kind?: 'clear';
     durationSec?: number | null;
+    /** Fault messages only: the head's state just before (see FaultEpisodeJson.headStates). */
+    headStates?: (HeadStateAtFault | null)[];
+    headStatesPending?: true;
   }[];
+  /**
+   * Where the "head state at fault" column comes from: the StatePLC collection read, or null with
+   * the reason when it could not be read (no StatePLC collection configured for the station).
+   * `pending` = rows whose head state was still being read when the response was sent (the page asks
+   * again a few seconds later; the server keeps reading in the background and caches the results).
+   */
+  headState?: { collection: string | null; note?: string; pending?: number };
 }
+

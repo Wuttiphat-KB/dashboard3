@@ -177,6 +177,9 @@ export interface PlcHeadData {
   icp:              number;
   usl:              number;
   dynamicMaxCurrent:number;
+  powerLimit:       number;   // W — PLC GV.Powerout (payload key powerLimitN)
+  /** First Fault_Alarm_OCPP timeout bit (0–9) that is set, null when none / unknown (lib/v2gSession.ts). */
+  sessionFaultBit?: number | null;
 }
 
 export interface PlcData {
@@ -192,6 +195,10 @@ export interface PlcData {
   lem1Status:     string;
   lem2Status:     string;
   fanStatus1_8:   string;   // "1" | "0"
+  /** Emergency stop: true = pressed, false = not pressed, null/undefined = unknown. */
+  emergencyStop?: boolean | null;
+  /** Heads whose PLC reports it (Phoenix fault bit 32); [] for Vector (one flag per cabinet). */
+  emergencyHeads?: number[];
   timestamp:      string;   // of the last payload received
   live?:          boolean;  // false → payload is stale or the station is offline; head values are blanked
 }

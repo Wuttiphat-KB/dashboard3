@@ -14,7 +14,10 @@ const LIST_TTL_MS = 5 * 60 * 1000;
 const G = globalThis as typeof globalThis & {
   __legacyFaultList?: { at: number; names: Set<string> } | null;
   __legacyFaultInc?: Map<string, IncState>;
+  __legacyFaultWin?: Map<string, WinState>;
 };
+
+const PROJECTION = { message: 1, timestamp: 1, code: 1, bit: 1, fault: 1, event: 1, head: 1, active_bits: 1 } as const;
 
 /** Collection names of the legacy DB (= station names), cached 5 min. */
 export async function legacyCollections(client: MongoClient): Promise<Set<string>> {
@@ -46,7 +49,7 @@ export async function readLegacyEvents(
       const name = names[next++];
       try {
         const docs = await db.collection(name)
-          .find({ _id: idRange }, { projection: { message: 1, timestamp: 1, code: 1, bit: 1, fault: 1, event: 1, head: 1, active_bits: 1 }, maxTimeMS: 10_000 })
+          .find({ _id: idRange }, { projection: PROJECTION, maxTimeMS: 10_000 })
           .sort({ _id: 1 })
           .limit(perCollection)
           .toArray();
@@ -92,7 +95,7 @@ export async function readLegacyEventsIncremental(
       }
       try {
         const docs = await db.collection(name)
-          .find({ _id: st.lastId ? { $gt: st.lastId } : { $gte: fromId } }, { projection: { message: 1, timestamp: 1, code: 1, bit: 1, fault: 1, event: 1, head: 1, active_bits: 1 }, maxTimeMS: 10_000 })
+          .find({ _id: st.lastId ? { $gt: st.lastId } : { $gte: fromId } }, { projection: PROJECTION, maxTimeMS: 10_000 })
           .sort({ _id: 1 })
           .limit(5_000)
           .toArray();
@@ -110,4 +113,66 @@ export async function readLegacyEventsIncremental(
   // Drop state of days gone by / collections no longer asked for.
   for (const [name, st] of incCache) if (st.since !== sinceMs) incCache.delete(name);
   return out;
+}
+
+// ── Station Fault tab: one collection, one window, read incrementally ────
+
+interface WinState {
+  lastId: ObjectId | null;
+  docs: number;
+  events: LegacyEvent[];
+  promise: Promise<LegacyEvent[]> | null;
+}
+/** Windows remembered (station × range), least recently used dropped first. */
+const WIN_MAX = 40;
+const winCache: Map<string, WinState> = (G.__legacyFaultWin ??= new Map<string, WinState>());
+
+/**
+ * Same result as readLegacyEvents(client, [name], since, { perCollection, until }).get(name), but remembers
+ * what it read per (collection, since, until) and afterwards only fetches documents newer than the last one
+ * seen — a reload / the 30 s poll of the station Fault tab reads only the new messages instead of the whole
+ * window. Like readLegacyEvents, at most `perCollection` documents (oldest first) are read per window.
+ * A failed read keeps what was read before.
+ */
+export async function readLegacyWindow(
+  client: MongoClient,
+  name: string,
+  since: Date,
+  until: Date | undefined,
+  perCollection = 5_000,
+): Promise<LegacyEvent[]> {
+  const key = `${name}|${since.getTime()}|${until?.getTime() ?? ''}|${perCollection}`;
+  let st = winCache.get(key);
+  if (st) winCache.delete(key);   // re-inserted below: most recently used last
+  else st = { lastId: null, docs: 0, events: [], promise: null };
+  winCache.set(key, st);
+  while (winCache.size > WIN_MAX) winCache.delete(winCache.keys().next().value as string);
+  if (st.promise) return st.promise;
+  if (st.docs >= perCollection) return st.events;
+
+  const s = st;
+  const p = (async () => {
+    try {
+      const fromId = ObjectId.createFromTime(Math.floor(since.getTime() / 1000));
+      const idRange: Record<string, ObjectId> = s.lastId ? { $gt: s.lastId } : { $gte: fromId };
+      if (until) idRange.$lt = ObjectId.createFromTime(Math.floor(until.getTime() / 1000));
+      const docs = await client.db(LEGACY_FAULT_DB).collection(name)
+        .find({ _id: idRange }, { projection: PROJECTION, maxTimeMS: 10_000 })
+        .sort({ _id: 1 })
+        .limit(perCollection - s.docs)
+        .toArray();
+      if (docs.length) {
+        s.lastId = docs[docs.length - 1]._id as ObjectId;
+        s.docs += docs.length;
+        // legacyEvents sorts by time (stable); sorting the joined list gives the same order as one read.
+        s.events = [...s.events, ...legacyEvents(docs as LegacyDoc[])].sort((a, b) => a.at.getTime() - b.at.getTime());
+      }
+    } catch (err) {
+      console.warn(`[legacy faults] ${name}:`, err instanceof Error ? err.message : err);
+    }
+    return s.events;
+  })();
+  s.promise = p;
+  void p.finally(() => { if (s.promise === p) s.promise = null; });
+  return p;
 }
