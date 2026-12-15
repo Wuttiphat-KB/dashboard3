@@ -20,7 +20,8 @@ export type AuditAction =
   | 'station_save' | 'station_delete'
   | 'alert_ack' | 'energy_export'
   | 'vsecc_log_view' | 'vsecc_log_download'
-  | 'vsecc_reboot' | 'vsecc_relay_reset';
+  | 'vsecc_reboot' | 'vsecc_relay_reset'
+  | 'meter_anomaly_ack' | 'zerotier_join';
 
 export interface AuditActor { username: string; role?: string; customer?: string }
 

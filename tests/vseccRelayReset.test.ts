@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { relayResetTopic, newCommandId, buildCommand, parseReply, applyReply, type RelayJob } from '../lib/vseccRelayReset';
+import {
+  relayResetTopic, newCommandId, buildCommand, parseReply, applyReply, brokerTarget, brokerErrorText, type RelayJob,
+} from '../lib/vseccRelayReset';
+import { isChargingNow } from '../lib/charging';
 
 const job = (): RelayJob => ({
   id: 'dash-1', stationId: 'S', topic: 'OCPP/X/RelayResetVSECC', by: 'u', reason: 'r', charging: false,
   startedAt: 't0', sentAt: 't0', acceptedAt: null, finishedAt: null, deadline: 't9', phase: 'sent', reply: null, note: null,
+  broker: '192.168.3.12:1883', brokerDown: false,
 });
 const reply = (o: object) => parseReply(JSON.stringify({ type: 'RelayResetVSECC', id: 'dash-1', ...o }), 'dash-1')!;
 
@@ -55,4 +59,29 @@ test('Done not verified and Error are failures', () => {
   const b = job();
   applyReply(b, reply({ status: 'Error', reason: 'relay ON failed: x' }), 't1');
   assert.equal(b.phase, 'error');
+});
+
+test('broker target: network ID → cabinet LAN host via ZeroTier, IP → that IP, API URL → its host', () => {
+  assert.deepEqual(brokerTarget({ zerotierIp: '8056C2E21C000001' }, '192.168.3.12', 1883), { host: '192.168.3.12', port: 1883, nwid: '8056c2e21c000001' });
+  assert.deepEqual(brokerTarget({ zerotierIp: '10.147.20.13' }, '192.168.3.12', 1883), { host: '10.147.20.13', port: 1883, nwid: null });
+  assert.deepEqual(brokerTarget({ zerotierIp: '8056c2e21c000001', vseccApiUrl: 'http://10.1.2.3/api' }, '192.168.3.12', 1883), { host: '10.1.2.3', port: 1883, nwid: null });
+  assert.equal(brokerTarget({}, '192.168.3.12', 1883), null);
+});
+
+test('retained Done of an earlier press is skipped', () => {
+  assert.equal(parseReply('{"type":"RelayResetVSECC","status":"Done","id":"dash-old","verified":true}', 'dash-1'), null);
+});
+
+test('broker errors never echo the password', () => {
+  assert.match(brokerErrorText({ message: 'Connection refused: Not authorized' }, '192.168.3.12:1883'), /user\/password/);
+  assert.match(brokerErrorText({ message: 'connect ECONNREFUSED 192.168.3.12:1883' }, '192.168.3.12:1883'), /ปฏิเสธ/);
+});
+
+test('reset blocked while charging: state Charging, or power flowing in a live state', () => {
+  assert.equal(isChargingNow('Charging', 0), true);
+  assert.equal(isChargingNow('Finishing', 12.5), true);
+  assert.equal(isChargingNow('Preparing', 0), false, 'car plugged in but no energy — a stuck session may need the reset');
+  assert.equal(isChargingNow('Ready', 0.2), false);
+  assert.equal(isChargingNow('Offline', 50), false);
+  assert.equal(isChargingNow('PLC ไม่ส่งข้อมูล', 50), false, 'stale data (hung vSECC) does not block');
 });

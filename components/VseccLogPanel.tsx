@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSessionAccess } from '@/components/SessionProvider';
+import ZeroTierStatus from '@/components/ZeroTierStatus';
 
 interface Props {
   stationId: string;
@@ -192,6 +193,11 @@ export default function VseccLogPanel({ stationId }: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      {/* ZeroTier join status (this tab reads the charger through the station's ZeroTier network) */}
+      <div className="card" style={{ padding: '0.75rem 1rem' }}>
+        <ZeroTierStatus stationId={stationId} />
+      </div>
+
       {/* Controls */}
       <div className="card" style={{ padding: '0.875rem 1rem' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>

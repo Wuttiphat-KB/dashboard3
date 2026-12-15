@@ -118,6 +118,17 @@ export function hasSession(cls: ChargeClass): boolean {
   return cls === 'charging' || cls === 'session';
 }
 
+/**
+ * Energy is flowing on this head right now: state "Charging", or power still above 0.5 kW in any state
+ * that comes from a live payload (Finishing, PreCharge…). Offline / no-data heads never count.
+ * Used to block the Vector "Reset relay" button while a car is charging.
+ */
+export function isChargingNow(state: string, powerKw: number): boolean {
+  const cls = classifyState(state || '');
+  if (cls === 'charging') return true;
+  return cls !== 'unknown' && cls !== 'offline' && Number.isFinite(powerKw) && powerKw > 0.5;
+}
+
 export interface HeadFlag { label: string; tone: 'error' | 'info' }
 
 /** Conditions worth a chip next to the head, without repeating the state or each other. */

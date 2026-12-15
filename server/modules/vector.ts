@@ -21,6 +21,7 @@
  */
 
 import { onMessage } from '../mqtt';
+import { broadcast } from '../ws';
 import { getStationDb, getDbByName } from '../mongo';
 import { NO_DATA, cpUnmapped } from '../../lib/noDataLabels';
 import { rawPmCount, resolvePmCount, type HeadPmState } from '../../lib/vectorPmCount';
@@ -96,6 +97,9 @@ function nowPhoenixIso(): string {
 }
 
 // ── PLC cache ──────────────────────────────────────────────────────────
+
+const PLC_BROADCAST_MIN_MS = 1_000;
+const lastPlcBroadcastAt = new Map<string, number>();
 
 async function syncPlcDataFromVector(stationId: string, vp: any): Promise<void> {
   const c1 = vp?.connectors?.['1'] || {};
@@ -177,6 +181,14 @@ async function syncPlcDataFromVector(stationId: string, vp: any): Promise<void> 
 
     timestamp: ts,
   };
+
+  // Live view: the open station page applies this at once (no Mongo / API round trip).
+  // Phoenix does the same in scriptHb.ts. At most one per second per station (every admin tab gets it).
+  const nowMs = Date.now();
+  if (nowMs - (lastPlcBroadcastAt.get(stationId) ?? 0) >= PLC_BROADCAST_MIN_MS) {
+    lastPlcBroadcastAt.set(stationId, nowMs);
+    broadcast('plc', stationId, payload);
+  }
 
   try {
     const db = getStationDb();

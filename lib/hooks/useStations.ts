@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Station, StationDashboardData, HeartbeatDevice, PowerModuleHead, MeterSnapshot, RouterData, FanSnapshot, MqttScript, PlcData, PlcHeadData } from '@/lib/types';
-import { getStations, getDashboard, subscribe } from './dataCache';
+import { getStations, getDashboard, subscribe, subscribeLivePlc, getLivePlc } from './dataCache';
 import { NO_DATA } from '@/lib/noDataLabels';
 import { asPmDetailView } from '@/lib/pmDetail';
 
@@ -43,16 +43,21 @@ export function useDashboard(stationId: string) {
   useEffect(() => {
     const c = getDashboard(stationId);
     const unsub = subscribe(c, () => forceUpdate(n => n + 1));
+    const unsubLive = subscribeLivePlc(stationId, () => forceUpdate(n => n + 1));   // WS 'plc' → at once
     const timer = setInterval(() => { getDashboard(stationId); }, 30_000);
-    return () => { unsub(); clearInterval(timer); };
+    return () => { unsub(); unsubLive(); clearInterval(timer); };
   }, [stationId]);
 
   const c = getDashboard(stationId);
-  const data = c.data ? mapApiToDashboard(stationId, c.data) : null;
+  // A live WS payload (newer than the cached API answer) replaces plcData; the rest stays from the API.
+  const live = c.data ? getLivePlc(stationId) : null;
+  const data = c.data ? mapApiToDashboard(stationId, live ? { ...c.data, plcData: live.view } : c.data) : null;
 
   return {
     data,
     loading: !c.data && !c.error,
+    /** time of the last live PLC message (ms) and the gap before it — null when none in the last 20 s */
+    plcLive: live ? { at: live.at, intervalMs: live.intervalMs } : null,
   };
 }
 

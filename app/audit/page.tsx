@@ -34,6 +34,8 @@ const ACTIONS: { id: string; label: string }[] = [
   { id: 'vsecc_log_download', label: 'vSECC log downloaded' },
   { id: 'vsecc_reboot',       label: 'vSECC reboot' },
   { id: 'vsecc_relay_reset',  label: 'vSECC relay reset' },
+  { id: 'meter_anomaly_ack',  label: 'Meter anomaly acknowledged' },
+  { id: 'zerotier_join',      label: 'ZeroTier join test' },
 ];
 const actionLabel = (id: string) => ACTIONS.find(a => a.id === id)?.label || id;
 const PAGE_SIZE = 100;
