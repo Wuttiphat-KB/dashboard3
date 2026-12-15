@@ -11,6 +11,10 @@ import { NO_DATA, isNoDataState } from '@/lib/noDataLabels';
 import { isPmStale, pmSilentFor, PM_TEMP_WARN_C } from '@/lib/pmStatus';
 import { classifyState } from '@/lib/charging';
 import { STATE_STYLE, fmtKw } from '@/components/charging/chargingUi';
+import { useFleetMeterAnomalies } from '@/lib/hooks/useMeterAnomalies';
+import { worstSeverity, type MeterFinding } from '@/lib/meterAnomaly';
+import MeterAnomalyPanel from '@/components/meter/MeterAnomalyPanel';
+import { FindingLine, SEV_STYLE } from '@/components/meter/meterAnomalyUi';
 
 const OVERVIEW_TYPES = [
   { id: 'heartbeat',   label: 'Heartbeat'    },
@@ -299,7 +303,9 @@ function PowerModuleCard({ station, data }: { station: Station; data: StationDas
 // ── Meter ─────────────────────────────────────────────────────────────────────
 // Status here = "stalled" (no value change > 2 days), NOT online/offline.
 
-function MeterCard({ station, data }: { station: Station; data: StationDashboardData }) {
+// Meter anomalies (lib/meterAnomaly.ts, /api/meter-anomalies) outrank "stalled" for the badge and
+// border; each one is listed under its head (or above the heads when it is about the whole station).
+function MeterCard({ station, data, findings = [] }: { station: Station; data: StationDashboardData; findings?: MeterFinding[] }) {
   // Stalled flags come from API (server-side compared >2-day-old doc)
   const meterMeta = (data as any).__meterMeta || {};
   const stalled1 = !!meterMeta.stalled1;
@@ -314,8 +320,15 @@ function MeterCard({ station, data }: { station: Station; data: StationDashboard
   ];
 
   const anyStalled = stalled1 || (numHeads >= 2 && stalled2);
-  const cardBorder = anyStalled ? 'var(--error)' : 'var(--border)';
-  const cardBadge  = anyStalled ? (
+  const worst = worstSeverity(findings);
+  const stationLevel = findings.filter(f => f.head == null);
+  const cardBorder = worst ? SEV_STYLE[worst].border : anyStalled ? 'var(--error)' : 'var(--border)';
+  const cardBadge  = worst ? (
+    <span className="badge" style={{ background: SEV_STYLE[worst].bg, color: SEV_STYLE[worst].text }}>
+      <span className="led" style={{ background: SEV_STYLE[worst].border }} />
+      {worst === 'critical' ? 'ค่าผิดปกติ' : worst === 'warning' ? 'เตือน' : 'ตั้งค่า'}
+    </span>
+  ) : anyStalled ? (
     <span className="badge badge-error">
       <span className="led led-error" />
       STALLED
@@ -329,9 +342,12 @@ function MeterCard({ station, data }: { station: Station; data: StationDashboard
 
   return (
     <Shell station={station} data={data} customBadge={cardBadge} borderColor={cardBorder}>
+      {stationLevel.map(f => <FindingLine key={f.rule} f={f} />)}
       {meters.map(({ n, stalled, val, ts }) => {
         const pct = Math.min((val / 1000 / METER_MAX_KWH) * 100, 100);
-        const ledColor = stalled ? 'var(--error)' : 'var(--ok)';
+        const headFindings = findings.filter(f => f.head === Number(n));
+        const headWorst = worstSeverity(headFindings);
+        const ledColor = headWorst ? SEV_STYLE[headWorst].border : stalled ? 'var(--error)' : 'var(--ok)';
         // Tip color scales with fill: low = yellow (--warn), high = green (--ok)
         const fillColor = stalled
           ? 'var(--error)'
@@ -344,7 +360,7 @@ function MeterCard({ station, data }: { station: Station; data: StationDashboard
                   width: 12, height: 12, borderRadius: '50%',
                   background: ledColor,
                   boxShadow: `0 0 6px ${ledColor}`,
-                  animation: stalled ? 'none' : 'pulse-led 2s ease-in-out infinite',
+                  animation: stalled || headWorst ? 'none' : 'pulse-led 2s ease-in-out infinite',
                 }} />
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{numHeads > 1 ? `Meter ${n} (Head ${n})` : 'Meter'}</span>
               </div>
@@ -358,6 +374,7 @@ function MeterCard({ station, data }: { station: Station; data: StationDashboard
                 {stalled ? 'Stalled · ' : ''}Last: {fmtTs(ts)} · {timeSince(ts)}
               </div>
             )}
+            {headFindings.map(f => <FindingLine key={f.rule} f={f} />)}
           </div>
         );
       })}
@@ -790,6 +807,12 @@ function ScriptsCard({ station, data }: { station: Station; data: StationDashboa
 
 const STATUS_ORDER: Record<string, number> = { offline: 0, degraded: 1, online: 2 };
 
+// Meter tab stat-card filters.
+type MeterFilter = 'all' | 'normal' | 'stalled' | 'anomaly';
+const METER_FILTER_LABEL: Record<Exclude<MeterFilter, 'all'>, string> = {
+  normal: 'ปกติทุกหัว', stalled: 'ไม่มี session จบ > 2 วัน', anomaly: 'ค่าผิดปกติ',
+};
+
 // ── Page ───────────────────────────────────────────────────────────────────────
 export default function OverviewPage({ params }: { params: Promise<{ type: string }> }) {
   const { type }   = use(params);
@@ -797,7 +820,18 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
   const [sort, setSort]     = useState<'az' | 'problems'>('az');
   // "หมดประกันแล้ว" stat card toggles this: show only stations whose warranty has ended.
   const [expiredOnly, setExpiredOnly] = useState(false);
+  // Meter tab only: every stat card is a filter (Total = all; ปกติ / ไม่มี session / ค่าผิดปกติ toggle).
+  const [meterFilter, setMeterFilter] = useState<MeterFilter>('all');
   const { fleet, loading: fleetLoading } = useFleet();
+  const meterAnomalies = useFleetMeterAnomalies(type === 'meter');
+  const findingsByStation = new Map<string, MeterFinding[]>();
+  if (type === 'meter') {
+    for (const f of meterAnomalies.data?.findings ?? []) {
+      const list = findingsByStation.get(f.stationId);
+      if (list) list.push(f); else findingsByStation.set(f.stationId, [f]);
+    }
+  }
+  const meterFilterOn: MeterFilter = type === 'meter' ? meterFilter : 'all';
   const current = OVERVIEW_TYPES.find(t => t.id === type) ?? OVERVIEW_TYPES[0];
 
   // Build StationDashboardData from fleet API only
@@ -880,6 +914,40 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
     warrantyStatus(station.commissioningDate, station.warrantyYears).state === 'expired';
   const expiredCount = allData.filter(isExpired).length;
 
+  // Meter anomalies: stations with any finding (whole fleet), by their worst severity.
+  const anomalyStations = allData.filter(x => findingsByStation.has(x.station.id));
+  const anomalyBySeverity = { critical: 0, warning: 0, config: 0 };
+  for (const x of anomalyStations) {
+    const w = worstSeverity(findingsByStation.get(x.station.id) ?? []);
+    if (w) anomalyBySeverity[w]++;
+  }
+  // Meter heads that are not "ปกติ": stalled, or named by an anomaly (a station-wide one counts for
+  // every head). CP.py sends meter only when a session ends, so "stalled" just means no session
+  // ended for 2 days — often no customers, hence not counted as strange.
+  const headsOf = (x: { station: Station }) => ((x.station.chargerHeads || 2) >= 2 ? 2 : 1);
+  const stalledHeads = (x: { station: Station; data: StationDashboardData }) => {
+    const meta = (x.data as unknown as { __meterMeta?: { stalled1?: boolean; stalled2?: boolean } }).__meterMeta;
+    return [meta?.stalled1 ? 1 : 0, headsOf(x) >= 2 && meta?.stalled2 ? 2 : 0].filter(h => h > 0);
+  };
+  const meterNotNormal = new Set<string>();
+  for (const x of allData) {
+    for (const h of stalledHeads(x)) meterNotNormal.add(`${x.station.id}:${h}`);
+    for (const f of findingsByStation.get(x.station.id) ?? []) {
+      if (f.head) meterNotNormal.add(`${x.station.id}:${f.head}`);
+      else for (let h = 1; h <= headsOf(x); h++) meterNotNormal.add(`${x.station.id}:${h}`);
+    }
+  }
+  const meterMatch = (x: { station: Station; data: StationDashboardData }) => {
+    if (meterFilterOn === 'normal') {
+      for (let h = 1; h <= headsOf(x); h++) if (meterNotNormal.has(`${x.station.id}:${h}`)) return false;
+      return true;
+    }
+    if (meterFilterOn === 'stalled') return stalledHeads(x).length > 0;
+    if (meterFilterOn === 'anomaly') return findingsByStation.has(x.station.id);
+    return true;
+  };
+  const stationNames = new Map(allData.map(x => [x.station.id, x.station.displayName || x.station.name || x.station.id]));
+
   // Search filter — guard against missing fields from API
   const searched = search.trim() === ''
     ? allData
@@ -892,7 +960,12 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
           (station.location    || '').toLowerCase().includes(q)
         );
       });
-  const filtered = expiredOnly ? searched.filter(isExpired) : searched;
+  const filtered = searched.filter(x => (!expiredOnly || isExpired(x)) && meterMatch(x));
+  // The anomaly table follows the same search / filters as the cards (server order kept).
+  const shownIds = new Set(filtered.map(x => x.station.id));
+  const visibleFindings = type === 'meter'
+    ? (meterAnomalies.data?.findings ?? []).filter(f => shownIds.has(f.stationId))
+    : [];
 
   // Sort — page-specific "Problems First" criteria
   const sorted = sort === 'problems'
@@ -916,7 +989,12 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
           const headsB = b.station.chargerHeads || 2;
           const stalledA = ((a.data as any).__meterMeta?.stalled1 ? 1 : 0) + (headsA >= 2 && (a.data as any).__meterMeta?.stalled2 ? 1 : 0);
           const stalledB = ((b.data as any).__meterMeta?.stalled1 ? 1 : 0) + (headsB >= 2 && (b.data as any).__meterMeta?.stalled2 ? 1 : 0);
-          return stalledB - stalledA;  // most stalled first
+          // Anomalies first (critical, warning, config), then stalled heads.
+          const sevScore = (id: string) => {
+            const w = worstSeverity(findingsByStation.get(id) ?? []);
+            return w === 'critical' ? 300 : w === 'warning' ? 200 : w === 'config' ? 100 : 0;
+          };
+          return (sevScore(b.station.id) + stalledB) - (sevScore(a.station.id) + stalledA);
         }
         if (type === 'temperature') {
           const tempA = routerIsStale(a.data.routerData) ? 0 : a.data.routerData.tempRaw / 10;
@@ -1026,9 +1104,9 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
       const stalled2 = allData.filter(x => (x.station.chargerHeads || 2) >= 2 && (x.data as any).__meterMeta?.stalled2).length;
       const stalledTotal = stalled1 + stalled2;
       return [
-        { label: 'Total Meters', value: `${totalMeters}`,           color: 'var(--text-primary)' },
-        { label: 'Active',       value: totalMeters - stalledTotal, color: 'var(--ok)' },
-        { label: 'Stalled',      value: stalledTotal,               color: stalledTotal > 0 ? 'var(--error)' : 'var(--text-muted)' },
+        { label: 'Total Meters',             value: `${totalMeters}`,                   color: 'var(--text-primary)', filter: 'all' as const },
+        { label: 'ปกติ',                      value: totalMeters - meterNotNormal.size, color: 'var(--ok)', filter: 'normal' as const },
+        { label: 'ไม่มี session จบ > 2 วัน',   value: stalledTotal,                      color: stalledTotal > 0 ? 'var(--warn-text)' : 'var(--text-muted)', filter: 'stalled' as const },
       ];
     }
     if (type === 'temperature') {
@@ -1152,42 +1230,103 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
         ))}
       </div>
 
-      {/* Stats — the last card ("หมดประกันแล้ว") is a toggle that filters the cards below */}
+      {/* Stats — "หมดประกันแล้ว" (every tab) and every Meter-tab card filter the cards below */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
-        {stats.map(s => (
-          <div key={s.label} className="card" style={{ padding: '0.875rem' }}>
-            <div className="stat-value" style={{ color: s.color, fontSize: 22 }}>{s.value}</div>
-            <div className="stat-label">{s.label}</div>
-          </div>
-        ))}
+        {stats.map(s => {
+          const body = (
+            <>
+              <div className="stat-value" style={{ color: s.color, fontSize: 22 }}>{s.value}</div>
+              <div className="stat-label">{s.label}</div>
+            </>
+          );
+          if (!('filter' in s) || !s.filter) {
+            return <div key={s.label} className="card" style={{ padding: '0.875rem' }}>{body}</div>;
+          }
+          // Meter tab: Total shows every station (and clears the warranty filter); the others toggle.
+          const f = s.filter;
+          const on = f !== 'all' && meterFilter === f;
+          const tone = f === 'normal' ? { b: 'var(--ok)', bg: 'var(--ok-bg)' } : { b: 'var(--warn)', bg: 'var(--warn-bg)' };
+          return (
+            <button
+              key={s.label}
+              type="button"
+              className="card"
+              aria-pressed={f === 'all' ? undefined : on}
+              onClick={() => {
+                if (f === 'all') { setMeterFilter('all'); setExpiredOnly(false); }
+                else setMeterFilter(v => (v === f ? 'all' : f));
+              }}
+              title={f === 'all' ? 'แสดงทุกสถานี' : on ? 'แสดงทุกสถานี' : `แสดงเฉพาะสถานีที่${f === 'normal' ? 'ปกติทุกหัว' : 'ไม่มี session จบ > 2 วัน'}`}
+              style={{
+                padding: '0.875rem', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer',
+                borderColor: on ? tone.b : undefined,
+                background: on ? tone.bg : undefined,
+              }}
+            >
+              {body}
+            </button>
+          );
+        })}
+        {type === 'meter' && (
+          <button
+            type="button"
+            className="card"
+            aria-pressed={meterFilter === 'anomaly'}
+            onClick={() => setMeterFilter(v => (v === 'anomaly' ? 'all' : 'anomaly'))}
+            title={meterFilter === 'anomaly' ? 'แสดงทุกสถานี' : 'แสดงเฉพาะสถานีที่ค่า meter ผิดปกติ'}
+            style={{
+              padding: '0.875rem', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer',
+              borderColor: meterFilter === 'anomaly' ? 'var(--error)' : undefined,
+              background: meterFilter === 'anomaly' ? 'var(--error-bg)' : undefined,
+            }}
+          >
+            <div className="stat-value" style={{ color: anomalyStations.length > 0 ? 'var(--error)' : 'var(--text-muted)', fontSize: 22 }}>
+              {meterAnomalies.data ? anomalyStations.length : '…'}
+            </div>
+            <div className="stat-label">สถานีที่ค่าผิดปกติ</div>
+            {anomalyStations.length > 0 && (
+              <div style={{ fontSize: 11, color: 'var(--error-text)', marginTop: 2 }}>
+                วิกฤต {anomalyBySeverity.critical} · เตือน {anomalyBySeverity.warning} · ตั้งค่า {anomalyBySeverity.config}
+              </div>
+            )}
+          </button>
+        )}
         <button
           type="button"
           className="card"
           aria-pressed={expiredOnly}
-          disabled={expiredCount === 0 && !expiredOnly}
           onClick={() => setExpiredOnly(v => !v)}
           title={expiredOnly ? 'แสดงทุกสถานี' : 'แสดงเฉพาะสถานีที่หมดประกันแล้ว'}
           style={{
-            padding: '0.875rem', textAlign: 'left', font: 'inherit', color: 'inherit',
-            cursor: expiredCount === 0 && !expiredOnly ? 'default' : 'pointer',
+            padding: '0.875rem', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer',
             borderColor: expiredOnly ? 'var(--error)' : undefined,
             background: expiredOnly ? 'var(--error-bg)' : undefined,
           }}
         >
           <div className="stat-value" style={{ color: expiredCount > 0 ? 'var(--error)' : 'var(--text-muted)', fontSize: 22 }}>{expiredCount}</div>
           <div className="stat-label">หมดประกันแล้ว</div>
-          {(expiredCount > 0 || expiredOnly) && (
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-              {expiredOnly ? 'กดอีกครั้งเพื่อดูทั้งหมด' : 'กดเพื่อดูรายชื่อ'}
-            </div>
-          )}
         </button>
       </div>
+
+      {type === 'meter' && (
+        <MeterAnomalyPanel
+          findings={visibleFindings}
+          stationName={id => stationNames.get(id) ?? id}
+          generatedAt={meterAnomalies.data?.generatedAt ?? null}
+          loading={meterAnomalies.loading}
+          error={meterAnomalies.error}
+        />
+      )}
 
       {/* No results — only show when not loading */}
       {sorted.length === 0 && !fleetLoading && (
         <div className="card" style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
-          {search.trim() ? `No stations match "${search}"${expiredOnly ? ' (หมดประกันแล้ว)' : ''}` : expiredOnly ? 'ไม่มีสถานีที่หมดประกันแล้ว' : 'No stations configured. Add one in Config.'}
+          {search.trim()
+            ? `No stations match "${search}"${expiredOnly ? ' (หมดประกันแล้ว)' : ''}${meterFilterOn !== 'all' ? ` (${METER_FILTER_LABEL[meterFilterOn]})` : ''}`
+            : expiredOnly && meterFilterOn !== 'all' ? `ไม่มีสถานีที่หมดประกันแล้วและ${METER_FILTER_LABEL[meterFilterOn]}`
+            : expiredOnly ? 'ไม่มีสถานีที่หมดประกันแล้ว'
+            : meterFilterOn !== 'all' ? `ไม่มีสถานีที่${METER_FILTER_LABEL[meterFilterOn]}`
+            : 'No stations configured. Add one in Config.'}
         </div>
       )}
 
@@ -1197,7 +1336,7 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
         {sorted.map(({ station, data }) => {
           if (type === 'heartbeat')   return <HeartbeatCard    key={station.id} station={station} data={data} />;
           if (type === 'powermodule') return <PowerModuleCard  key={station.id} station={station} data={data} />;
-          if (type === 'meter')       return <MeterCard        key={station.id} station={station} data={data} />;
+          if (type === 'meter')       return <MeterCard        key={station.id} station={station} data={data} findings={findingsByStation.get(station.id)} />;
           if (type === 'temperature') return <TemperatureCard  key={station.id} station={station} data={data} />;
           if (type === 'fanrpm')      return <FanRPMCard       key={station.id} station={station} data={data} />;
           if (type === 'device')      return <DeviceStatusCard key={station.id} station={station} data={data} />;

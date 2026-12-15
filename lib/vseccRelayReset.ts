@@ -1,23 +1,29 @@
 /**
  * "Reset relay vSECC" for Vector stations — server-side only.
- * Spec: edgebox README_RELAY_RESET_DASHBOARD.md `[RELAY-RESET]` (2026-12-14).
+ * Spec: README_RELAY_RESET_DASHBOARD.md `[RELAY-RESET]`, version of 2026-12-14 14:36 (broker inside the cabinet).
  *
  * The edgebox stops charging on every head, cuts the Vector's power for 10 s and powers it back on.
  *
+ * Broker = the Vector's own broker INSIDE the cabinet (default 192.168.3.12:1883, user/password from the
+ * cabinet team) — not the central broker. The dashboard server reaches it through the station's ZeroTier
+ * network (lib/zerotier.ts, joined automatically, same as Manager Log). Because the broker runs on the Vector,
+ * it goes down with it during the reset (~40 s): we reconnect every 1.5 s and subscribe again. Done / Error
+ * are published RETAINED, so a re-subscribe after the Vector is back still gets the result.
+ *
  * One topic for command AND replies:  OCPP/<OCPPSTATION>/RelayResetVSECC   (case-sensitive)
- *   broker   = MQTT_URL (same broker as heartbeat / meter / log)
- *   command  {"type":"RelayResetVSECC","id":"dash-…"}     QoS 1, retain FALSE (the edgebox ignores retained),
- *            never a `status` field (messages with `status` are replies)
+ *   command  {"type":"RelayResetVSECC","id":"dash-…"}     QoS 1, retain FALSE, never a `status` field
  *   replies  {"type":"RelayResetVSECC","status":"Accepted"|"Done"|"Rejected"|"Error","id":…,…}
- *            Accepted at once → Done after ~1 min (up to 4–5 min); final = Done / Rejected / Error.
+ *            Accepted at once → broker gone ~40 s → Done ~1 min after the press (up to 4–5 min).
+ * Skipped: our own command echo (no `status`), replies for other ids — incl. the retained Done/Error of an
+ * earlier press that arrives on every subscribe.
  *
- * Flow here: subscribe first → publish → keep listening in this server process until a final reply for
- * our id or RELAY_RESET_TIMEOUT_SEC (default 300). Our own command comes back on the topic (no `status`)
- * and replies for other ids are skipped. The UI polls the job (GET /api/vsecc-relay-reset).
+ * <OCPPSTATION> = middle part of the station's heartbeat topic OCPP/<OCPPSTATION>/heartbeat.
  *
- * <OCPPSTATION> = middle part of the station's heartbeat topic OCPP/<OCPPSTATION>/heartbeat
- * (same rule as the charger fault topics, lib/chargerFaults.ts). No other fallback: a wrong topic
- * would just never get an answer.
+ * .env.local:
+ *   VECTOR_MQTT_USERNAME / VECTOR_MQTT_PASSWORD   required (Vector broker account)
+ *   VECTOR_MQTT_HOST   default 192.168.3.12 (cabinet LAN address of the broker, for ZeroTier network-ID stations)
+ *   VECTOR_MQTT_PORT   default 1883
+ *   RELAY_RESET_TIMEOUT_SEC  default 300
  */
 import { connect, type MqttClient } from 'mqtt';
 import { ocppStationFromHeartbeat } from './chargerFaults';
@@ -53,6 +59,52 @@ export function thaiIso(ms = Date.now()): string {
 export function relayTimeoutMs(): number {
   const s = Number(process.env.RELAY_RESET_TIMEOUT_SEC);
   return (Number.isFinite(s) && s >= 10 ? s : 300) * 1000;
+}
+
+// ── Broker in the cabinet ────────────────────────────────────────────────
+
+export type BrokerConfig =
+  | { ok: true; username: string; password: string; lanHost: string; port: number }
+  | { ok: false; reason: string };
+
+export function vectorBrokerConfig(): BrokerConfig {
+  const username = process.env.VECTOR_MQTT_USERNAME || '';
+  const password = process.env.VECTOR_MQTT_PASSWORD || '';
+  if (!username || !password) {
+    return { ok: false, reason: 'VECTOR_MQTT_USERNAME / VECTOR_MQTT_PASSWORD (broker ของ Vector ในตู้) ยังไม่ได้ตั้งใน .env.local' };
+  }
+  const lanHost = (process.env.VECTOR_MQTT_HOST || '192.168.3.12').trim();
+  const port = Number(process.env.VECTOR_MQTT_PORT) || 1883;
+  return { ok: true, username, password, lanHost, port };
+}
+
+export interface BrokerTarget { host: string; port: number; nwid: string | null }
+
+const NETWORK_ID = /^[0-9a-f]{16}$/i;   // same rule as isNetworkId in lib/zerotier.ts
+
+/**
+ * Where the station's Vector broker is reached from the dashboard server (same rules as the vSECC API, lib/vsecc.ts):
+ *   vSECC API URL set        → that host, no ZeroTier join
+ *   ZeroTier field = network → `lanHost` (192.168.3.12) inside the cabinet LAN, after joining that network
+ *   ZeroTier field = IP      → that IP
+ */
+export function brokerTarget(st: { zerotierIp?: string; vseccApiUrl?: string }, lanHost: string, port: number): BrokerTarget | null {
+  if (st.vseccApiUrl) {
+    try { return { host: new URL(st.vseccApiUrl).hostname, port, nwid: null }; } catch { return null; }
+  }
+  const z = (st.zerotierIp || '').trim();
+  if (!z) return null;
+  if (NETWORK_ID.test(z)) return { host: lanHost, port, nwid: z.toLowerCase() };
+  return /^[\w.-]+$/.test(z) ? { host: z, port, nwid: null } : null;
+}
+
+/** mqtt.js error → what to tell the admin (never includes the password). */
+export function brokerErrorText(err: { message?: string; code?: unknown }, where: string): string {
+  const m = String(err?.message || err || '');
+  if (/not authori[sz]ed|bad user ?name|password/i.test(m)) return `broker ในตู้ (${where}) ไม่รับ user/password — ตรวจ VECTOR_MQTT_USERNAME / PASSWORD`;
+  if (/ECONNREFUSED/.test(m)) return `broker ในตู้ (${where}) ปฏิเสธการเชื่อมต่อ — Vector ดับอยู่ หรือ host/port ผิด`;
+  if (/ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|timeout/i.test(m)) return `ไปไม่ถึง broker ในตู้ (${where}) — ตู้ออฟไลน์ หรือ ZeroTier ไม่มี route`;
+  return `MQTT (${where}): ${m}`;
 }
 
 // ── Replies ──────────────────────────────────────────────────────────────
@@ -132,6 +184,8 @@ export interface RelayJob {
   phase: Phase;
   reply: RelayReply | null;     // last reply that changed the job
   note: string | null;          // dashboard-side note (send problems, reconnects, timeout)
+  broker: string;               // host:port of the cabinet broker
+  brokerDown: boolean;          // lost the broker while waiting (normal after Accepted: the Vector is off)
 }
 
 /** Apply one reply (pure). Returns true when the job just became final. */
@@ -170,18 +224,21 @@ export function relayJob(stationId: string): RelayJob | null {
 }
 
 const CONNECT_TIMEOUT_MS = 10_000;
-const RELISTEN_DELAY_MS = 3_000;
+const RELISTEN_CONNECT_MS = 5_000;
+const RELISTEN_DELAY_MS = 1_500;      // spec: reconnect after 1–2 s
 
 /**
  * Subscribe, publish the command once, and resolve as soon as the broker has it (PUBACK).
- * Keeps listening in the background; `onFinal` runs once when the job ends (audit).
- * Rejects only when the command was certainly NOT sent (no MQTT_URL, broker unreachable, subscribe failed).
+ * Keeps listening in the background (reconnecting while the Vector is off) until a final reply for our id
+ * or the timeout; `onFinal` runs once at the end (audit). `wrap` holds the station's ZeroTier network for
+ * the whole job. Rejects only when the command was certainly NOT sent.
  */
-export function startRelayReset(
-  opts: { stationId: string; topic: string; by: string; reason: string; charging: boolean; onFinal?: (job: RelayJob) => void },
-): Promise<RelayJob> {
-  const url = process.env.MQTT_URL;
-  if (!url) return Promise.reject(new RelayResetError('MQTT_URL is not set in .env.local', 500));
+export function startRelayReset(opts: {
+  stationId: string; topic: string; by: string; reason: string; charging: boolean;
+  broker: { host: string; port: number; username: string; password: string };
+  wrap?: (fn: () => Promise<void>) => Promise<void>;
+  onFinal?: (job: RelayJob) => void;
+}): Promise<RelayJob> {
   const running = jobs.get(opts.stationId);
   if (running && !isFinal(running.phase)) {
     return Promise.reject(new RelayResetError(`Relay reset ${running.id} for this station is still running`, 409));
@@ -190,11 +247,12 @@ export function startRelayReset(
   const now = () => thaiIso();
   const t0 = Date.now();
   const id = newCommandId();
+  const where = `${opts.broker.host}:${opts.broker.port}`;
   const job: RelayJob = {
     id, stationId: opts.stationId, topic: opts.topic, by: opts.by, reason: opts.reason, charging: opts.charging,
     startedAt: now(), sentAt: null, acceptedAt: null, finishedAt: null,
     deadline: thaiIso(t0 + relayTimeoutMs()),
-    phase: 'sending', reply: null, note: null,
+    phase: 'sending', reply: null, note: null, broker: where, brokerDown: false,
   };
   jobs.set(opts.stationId, job);
 
@@ -202,70 +260,102 @@ export function startRelayReset(
   let published = false;
   let ended = false;
   let relisten: ReturnType<typeof setTimeout> | null = null;
+  let sendTimer: ReturnType<typeof setTimeout> | null = null;
+  let resolveDone: () => void = () => {};
+  const done = new Promise<void>(r => { resolveDone = r; });
+  let settled = false;
+  let resolvePost: (j: RelayJob) => void = () => {};
+  let rejectPost: (e: Error) => void = () => {};
+  const postOk = () => { if (!settled) { settled = true; resolvePost(job); } };
 
-  const finish = (phase?: Phase, note?: string) => {
+  const finish = (phase?: Phase, note?: string, cause?: Error) => {
     if (ended) return;
     ended = true;
     if (phase && !isFinal(job.phase)) { job.phase = phase; job.finishedAt = now(); }
     if (note) job.note = note;
+    job.brokerDown = false;
     clearTimeout(deadline);
     if (relisten) clearTimeout(relisten);
+    if (sendTimer) clearTimeout(sendTimer);
     client?.end(true);
+    resolveDone();
+    if (!settled) {
+      settled = true;
+      if (published) resolvePost(job);
+      else rejectPost(cause ?? new RelayResetError(job.note || 'Relay reset command was not sent'));
+    }
     try { opts.onFinal?.(job); } catch { /* audit must not break the runner */ }
   };
-  const deadline = setTimeout(() => finish('timeout', `ตู้ไม่ตอบภายใน ${Math.round(relayTimeoutMs() / 1000)} วินาที`), relayTimeoutMs());
 
-  return new Promise<RelayJob>((resolve, reject) => {
-    let settled = false;
-    const ok = () => { if (!settled) { settled = true; resolve(job); } };
-    const fail = (msg: string) => {
-      if (settled) return;
-      settled = true;
-      finish('send_failed', msg);
-      reject(new RelayResetError(msg));
-    };
-    const sendTimer = setTimeout(() => { if (!published) fail(`MQTT broker did not answer within ${CONNECT_TIMEOUT_MS / 1000} s`); }, CONNECT_TIMEOUT_MS + 2_000);
+  const deadline = setTimeout(() => {
+    const secs = Math.round(relayTimeoutMs() / 1000);
+    if (published) finish('timeout', `ตู้ไม่ตอบภายใน ${secs} วินาที — ดู cronlog ของตู้ บรรทัด [RELAY]`);
+    else finish('send_failed', `ส่งคำสั่งไม่ได้ภายใน ${secs} วินาที (รอ ZeroTier / broker ในตู้)`);
+  }, relayTimeoutMs());
 
-    const open = (withPublish: boolean) => {
-      const c = connect(url, {
-        clientId: `ev-dashboard-relay-${Math.random().toString(16).slice(2, 10)}`,
-        connectTimeout: CONNECT_TIMEOUT_MS,
-        reconnectPeriod: 0,            // never let the library re-send the command on its own
-        clean: true,
-      });
-      client = c;
-      c.on('connect', () => {
-        c.subscribe(opts.topic, { qos: 1 }, (err) => {
-          if (err) {
-            if (withPublish) fail(`MQTT subscribe failed: ${err.message}`);
-            return;
-          }
-          if (!withPublish) { job.note = null; return; }   // listening again after a dropped connection
-          published = true;
-          c.publish(opts.topic, buildCommand(id), { qos: 1, retain: false }, (perr) => {
-            clearTimeout(sendTimer);
-            if (perr) job.note = `ไม่ได้รับ PUBACK (${perr.message}) — คำสั่งอาจถึงหรือไม่ถึงตู้ กำลังรอคำตอบ`;
-            else if (job.phase === 'sending') job.phase = 'sent';
-            job.sentAt = now();
-            ok();
-          });
+  const open = (withPublish: boolean) => {
+    const c = connect(`mqtt://${opts.broker.host}:${opts.broker.port}`, {
+      clientId: `ev-dashboard-relay-${Math.random().toString(16).slice(2, 10)}`,
+      username: opts.broker.username,
+      password: opts.broker.password,
+      connectTimeout: withPublish ? CONNECT_TIMEOUT_MS : RELISTEN_CONNECT_MS,
+      reconnectPeriod: 0,            // reconnects are done here, without ever re-sending the command
+      clean: true,
+    });
+    client = c;
+    c.on('connect', () => {
+      c.subscribe(opts.topic, { qos: 1 }, (err) => {
+        if (err) {
+          if (!published) finish('send_failed', `MQTT subscribe failed: ${err.message}`);
+          else c.end(true);          // → close → try again
+          return;
+        }
+        job.brokerDown = false;
+        if (!withPublish) { job.note = null; return; }
+        published = true;
+        c.publish(opts.topic, buildCommand(id), { qos: 1, retain: false }, (perr) => {
+          if (sendTimer) clearTimeout(sendTimer);
+          if (perr) job.note = `ไม่ได้รับ PUBACK (${perr.message}) — คำสั่งอาจถึงหรือไม่ถึงตู้ กำลังรอคำตอบ`;
+          else if (job.phase === 'sending') job.phase = 'sent';
+          job.sentAt ??= now();
+          postOk();
         });
       });
-      c.on('message', (_topic, buf) => {
-        const r = parseReply(buf.toString(), id);
-        if (r && applyReply(job, r, now())) finish();
-      });
-      c.on('error', (err) => {
-        if (!published) fail(`MQTT error: ${err.message}`);   // message only — MQTT_URL may hold credentials
-      });
-      c.on('close', () => {
-        if (ended || c !== client) return;
-        if (!published) { fail('MQTT connection closed before the command was sent'); return; }
-        // Lost the broker while waiting: listen again (no second publish) until the deadline.
-        job.note = 'การเชื่อมต่อ MQTT หลุดระหว่างรอ — กำลังต่อใหม่เพื่อฟังคำตอบ';
-        relisten = setTimeout(() => { if (!ended) open(false); }, RELISTEN_DELAY_MS);
-      });
-    };
-    open(true);
+    });
+    c.on('message', (_topic, buf) => {
+      const r = parseReply(buf.toString(), id);   // retained Done/Error of an earlier press → other id → skipped
+      if (r && applyReply(job, r, now())) finish();
+    });
+    c.on('error', (err) => {
+      if (!published) finish('send_failed', brokerErrorText(err, where));
+    });
+    c.on('close', () => {
+      if (ended || c !== client) return;
+      if (!published) { finish('send_failed', `การเชื่อมต่อ broker ในตู้ (${where}) ปิดก่อนส่งคำสั่ง`); return; }
+      job.sentAt ??= now();
+      postOk();                      // command went out; the POST must not hang on a lost PUBACK
+      job.brokerDown = true;
+      job.note = job.phase === 'accepted'
+        ? 'Vector ดับตามที่สั่ง (broker ในตู้ดับไปด้วย) — รอ Vector กลับ …'
+        : `หลุดจาก broker ในตู้ (${where}) — กำลังต่อใหม่ …`;
+      relisten = setTimeout(() => { if (!ended) open(false); }, RELISTEN_DELAY_MS);
+    });
+  };
+
+  const wrap = opts.wrap ?? ((fn: () => Promise<void>) => fn());
+  return new Promise<RelayJob>((resolve, reject) => {
+    resolvePost = resolve;
+    rejectPost = reject;
+    wrap(async () => {
+      if (ended) return;             // timed out while waiting for ZeroTier
+      sendTimer = setTimeout(() => {
+        if (!published) finish('send_failed', `broker ในตู้ (${where}) ไม่ตอบภายใน ${(CONNECT_TIMEOUT_MS + 2_000) / 1000} วินาที`);
+      }, CONNECT_TIMEOUT_MS + 2_000);
+      open(true);
+      await done;                    // keep the ZeroTier network until the job ends
+    }).catch((err: unknown) => {
+      const e = err instanceof Error ? err : new Error(String(err));
+      finish(published ? 'timeout' : 'send_failed', e.message, e);
+    });
   });
 }

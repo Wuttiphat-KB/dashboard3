@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 import { PlcData, PlcHeadData, PowerModuleHead } from '@/lib/types';
 import { fmtTs, timeSince } from '@/lib/formatTime';
 import { isNoDataState } from '@/lib/noDataLabels';
@@ -25,6 +27,37 @@ interface Props {
   stationId: string;
   chargerHeads?: number;
   pm?: PlcPmProps;
+  /** live WebSocket PLC messages (useDashboard().plcLive): when the last one arrived and the gap before it */
+  plcLive?: { at: number; intervalMs: number | null } | null;
+}
+
+/** "● LIVE · อัปเดต 2 วินาทีที่แล้ว · ตู้ส่งทุก ~3 วินาที" — ticks every second. */
+function LiveLine({ plcLive }: { plcLive?: { at: number; intervalMs: number | null } | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (!plcLive) {
+    return (
+      <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span className="led led-offline" />
+        ยังไม่มีข้อมูลสดจากตู้ — แสดงค่าล่าสุดที่บันทึกไว้ (รีเฟรชทุก 5–30 วินาที)
+      </div>
+    );
+  }
+  const age = Math.max(0, Math.round((now - plcLive.at) / 1000));
+  const fresh = age <= 15;
+  return (
+    <div style={{ fontSize: 11, color: fresh ? 'var(--ok-text)' : 'var(--warn-text)', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <span className={fresh ? 'led led-ok led-pulse' : 'led led-warn'} />
+      <b>{fresh ? 'LIVE' : 'ช้า'}</b>
+      <span>· อัปเดต {age <= 1 ? 'เมื่อกี้' : `${age} วินาทีที่แล้ว`}</span>
+      {plcLive.intervalMs != null && (
+        <span style={{ color: 'var(--text-muted)' }}>· ตู้ส่งข้อมูลทุก ~{Math.max(1, Math.round(plcLive.intervalMs / 1000))} วินาที</span>
+      )}
+    </div>
+  );
 }
 
 interface HeadPm { head: PowerModuleHead; expected: number; modules?: PmModule[]; detail?: PmDetailView | null }
@@ -393,7 +426,7 @@ function StationStrip({ plcData, estop, estopHeads, stationId, live }: {
   );
 }
 
-export default function PlcPanel({ plcData, stationId, chargerHeads = 2, pm }: Props) {
+export default function PlcPanel({ plcData, stationId, chargerHeads = 2, pm, plcLive }: Props) {
   const showHead2  = chargerHeads >= 2;
   const live       = plcData.live !== false;
   const totalPower = plcData.head1.powerKw + (showHead2 ? plcData.head2.powerKw : 0);
@@ -436,6 +469,8 @@ export default function PlcPanel({ plcData, stationId, chargerHeads = 2, pm }: P
           )}
         </div>
       )}
+
+      <LiveLine plcLive={plcLive} />
 
       {/* Summary */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem' }}>

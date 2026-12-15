@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { fmtTs, fmtTime } from '@/lib/formatTime';
+import { isChargingNow } from '@/lib/charging';
+import ZeroTierStatus from './ZeroTierStatus';
 
 /**
  * Admin-only "Remote actions" card on the PLC tab of Vector stations: Reset relay vSECC.
  * Edgebox spec [RELAY-RESET]: stops charging on every head, cuts the Vector's power for 10 s.
- * MQTT OCPP/<OCPPSTATION>/RelayResetVSECC — Accepted → Done / Rejected / Error (lib/vseccRelayReset.ts).
+ * MQTT OCPP/<OCPPSTATION>/RelayResetVSECC on the Vector broker inside the cabinet (via ZeroTier)
+ * — Accepted → (broker gone while the Vector is off) → Done / Rejected / Error (lib/vseccRelayReset.ts).
  * (The vSECC "Reboot controller" button, components/VectorRebootCard.tsx, is parked.)
  */
 
@@ -19,8 +22,12 @@ interface Reply {
 interface Job {
   id: string; topic: string; by: string; reason: string; startedAt: string; sentAt: string | null;
   acceptedAt: string | null; finishedAt: string | null; deadline: string; phase: Phase; reply: Reply | null; note: string | null;
+  broker: string; brokerDown: boolean;
 }
-interface Status { topic: string | null; heartbeatTopic: string; mqttConfigured: boolean; timeoutSec: number; job: Job | null }
+interface Status {
+  topic: string | null; heartbeatTopic: string; broker: string | null; viaZeroTier: boolean;
+  configured: boolean; configError: string | null; timeoutSec: number; job: Job | null;
+}
 
 type Tone = 'ok' | 'warn' | 'error' | 'info';
 const TONE_STYLE: Record<Tone, React.CSSProperties> = {
@@ -32,6 +39,8 @@ const TONE_STYLE: Record<Tone, React.CSSProperties> = {
 const box = (tone: Tone): React.CSSProperties => ({ ...TONE_STYLE[tone], padding: '6px 10px', borderRadius: 6, fontSize: 12, lineHeight: 1.5 });
 const code: React.CSSProperties = { fontFamily: 'var(--font-mono)', background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 4, padding: '1px 6px', color: 'var(--text-primary)', wordBreak: 'break-all' };
 const ACTIVE: Phase[] = ['sending', 'sent', 'accepted'];
+/** .btn has no :disabled style — make a blocked button look blocked (inline beats .btn-danger:hover too). */
+const DISABLED_BTN: React.CSSProperties = { background: 'var(--bg-elevated)', color: 'var(--text-muted)', borderColor: 'var(--border)', cursor: 'not-allowed' };
 
 /** Edgebox `reason` → what to show (spec table). */
 function reasonText(r?: string | null): string {
@@ -50,14 +59,16 @@ function result(job: Job, timeoutSec: number): { tone: Tone; text: string } {
   const why = reasonText(r?.reason) || r?.error || '';
   const back = r?.vectorBackAfterS != null ? `กลับมาใน ${r.vectorBackAfterS} วินาที` : '';
   switch (job.phase) {
-    case 'sending':  return { tone: 'info', text: 'กำลังส่งคำสั่ง …' };
+    case 'sending':  return { tone: 'info', text: 'กำลังเชื่อม ZeroTier และ broker ในตู้ แล้วส่งคำสั่ง …' };
     case 'sent':     return { tone: 'info', text: 'ส่งแล้ว — รอตู้ตอบรับ …' };
-    case 'accepted': return { tone: 'info', text: 'กำลังสับ relay … ตู้หยุดชาร์จทุกหัว แล้วตัดไฟ Vector 10 วินาที (ปกติเสร็จใน ~1 นาที นานสุด 4–5 นาที)' };
+    case 'accepted': return job.brokerDown
+      ? { tone: 'info', text: 'Vector ดับตามที่สั่ง (broker ในตู้ดับไปด้วย) — รอ Vector กลับ … (ปกติเสร็จใน ~1 นาที นานสุด 4–5 นาที)' }
+      : { tone: 'info', text: 'กำลังสับ relay … ตู้หยุดชาร์จทุกหัว แล้วตัดไฟ Vector 10 วินาที' };
     case 'done_ok':  return { tone: 'ok', text: `✓ สับ relay สำเร็จ — Vector ${r?.vectorOffAfterS != null ? `ดับหลังสั่ง ${r.vectorOffAfterS} วินาที, ` : ''}${back || 'กลับมาแล้ว'}` };
     case 'done_unverified': return { tone: 'warn', text: `✗ สับ relay แล้วแต่ยืนยันไม่ได้: ${why || 'verified = false'}${back ? ` · Vector ${back}` : ''}` };
     case 'rejected': return { tone: 'error', text: `✗ ตู้ไม่ทำ: ${why || 'Rejected'}` };
     case 'error':    return { tone: 'error', text: `✗ ตู้สั่ง relay ไม่ได้: ${why || 'Error'}` };
-    case 'timeout':  return { tone: 'error', text: `✗ ตู้ไม่ตอบภายใน ${timeoutSec} วินาที — ตู้อาจออฟไลน์ หรือ edgebox ยังเป็นโค้ดรุ่นเก่า` };
+    case 'timeout':  return { tone: 'error', text: `✗ ตู้ไม่ตอบภายใน ${timeoutSec} วินาที — ดู cronlog ของตู้ บรรทัด [RELAY] (ตู้อาจออฟไลน์ หรือ edgebox ยังเป็นโค้ดรุ่นเก่า)` };
     case 'send_failed': return { tone: 'error', text: `✗ ส่งคำสั่งไม่ได้: ${job.note || ''}` };
   }
 }
@@ -76,7 +87,11 @@ function Step({ label, at, state }: { label: string; at: string | null; state: '
   );
 }
 
-export default function VectorRelayCard({ stationId }: { stationId: string }) {
+export default function VectorRelayCard({ stationId, heads }: {
+  stationId: string;
+  /** live state of each head (station page PLC data) — the button is blocked while one is charging */
+  heads: { state: string; powerKw: number }[];
+}) {
   const [status, setStatus] = useState<Status | null>(null);
   const [loadErr, setLoadErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -131,9 +146,16 @@ export default function VectorRelayCard({ stationId }: { stationId: string }) {
     }
   }
 
-  const disabledWhy = !status ? '' : !status.mqttConfigured ? 'MQTT_URL ไม่ได้ตั้งใน .env.local'
-    : !status.topic ? `หา <OCPPSTATION> ไม่ได้ — heartbeat topic ต้องเป็น OCPP/<OCPPSTATION>/heartbeat (ตอนนี้: ${status.heartbeatTopic || 'ว่าง'}) แก้ใน Config`
-    : active ? 'กำลังสับ relay อยู่ — รอผลก่อน' : '';
+  const chargingHeads = heads.map((h, i) => (isChargingNow(h.state, h.powerKw) ? i + 1 : 0)).filter(Boolean);
+  const chargingWhy = chargingHeads.length ? `${chargingHeads.map(h => `หัว ${h}`).join(', ')} กำลังชาร์จอยู่ — กดได้เมื่อหยุดชาร์จแล้ว` : '';
+  // Every reason the button is blocked, charging first (it is the one that matters at the cabinet).
+  const blockers: { tone: Tone; text: string }[] = [];
+  if (chargingWhy) blockers.push({ tone: 'error', text: `⛔ ${chargingWhy}` });
+  if (status && !status.configured) blockers.push({ tone: 'warn', text: status.configError || 'broker ในตู้ยังไม่ได้ตั้งค่า' });
+  if (status && !status.broker) blockers.push({ tone: 'warn', text: 'สถานีนี้ไม่มี ZeroTier network ID / IP ใน Config — ต่อ broker ในตู้ไม่ได้' });
+  if (status && !status.topic) blockers.push({ tone: 'warn', text: `หา <OCPPSTATION> ไม่ได้ — heartbeat topic ต้องเป็น OCPP/<OCPPSTATION>/heartbeat (ตอนนี้: ${status.heartbeatTopic || 'ว่าง'}) แก้ใน Config` });
+  const disabledWhy = !status ? '' : active ? 'กำลังสับ relay อยู่ — รอผลก่อน' : blockers.map(b => b.text).join(' · ');
+  const blocked = busy || !!disabledWhy;
 
   const res = job && status ? result(job, status.timeoutSec) : null;
   const failedEarly = job && !ACTIVE.includes(job.phase) && job.phase !== 'done_ok' && job.phase !== 'done_unverified';
@@ -152,19 +174,27 @@ export default function VectorRelayCard({ stationId }: { stationId: string }) {
       {status && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-            <button type="button" className="btn btn-danger btn-sm" disabled={busy || !!disabledWhy}
+            <button type="button" className="btn btn-danger btn-sm" disabled={blocked} style={blocked ? DISABLED_BTN : undefined}
               onClick={() => { setDialog(true); setSendErr(''); }} title={disabledWhy}>
               ⚡ Reset relay vSECC
             </button>
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               หยุดชาร์จทุกหัว แล้วตัดไฟ Vector 10 วินาที ผ่าน edgebox
             </span>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               topic <span style={code}>{status.topic || '—'}</span>
+              broker <span style={code}>{status.broker || '—'}</span>
+              {status.viaZeroTier && <span>(ในตู้ ผ่าน ZeroTier)</span>}
             </span>
           </div>
 
-          {disabledWhy && !active && <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>{disabledWhy}</div>}
+          {status.viaZeroTier && <ZeroTierStatus stationId={stationId} />}
+
+          {!active && blockers.map(b => (
+            <div key={b.text} style={{ fontSize: 11, color: b.tone === 'error' ? 'var(--error-text)' : 'var(--warn-text)', fontWeight: b.tone === 'error' ? 600 : 400 }}>
+              {b.text}
+            </div>
+          ))}
 
           {job && res && (
             <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -185,7 +215,7 @@ export default function VectorRelayCard({ stationId }: { stationId: string }) {
               </div>
 
               <div style={box(res.tone)}>{res.text}</div>
-              {job.note && active && <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>{job.note}</div>}
+              {job.note && active && !(job.phase === 'accepted' && job.brokerDown) && <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>{job.note}</div>}
 
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                 id <span style={code}>{job.id}</span> · โดย {job.by}
@@ -214,18 +244,19 @@ export default function VectorRelayCard({ stationId }: { stationId: string }) {
       {dialog && status?.topic && (
         <div role="dialog" aria-modal="true" onClick={() => !busy && setDialog(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <form className="card" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); if (!busy) void send(); }}
+          <form className="card" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); if (!busy && !chargingWhy) void send(); }}
             style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12, padding: '1.25rem' }}>
             <div className="card-title" style={{ fontSize: 14, color: 'var(--error-text)' }}>⚡ Reset relay vSECC</div>
             <div style={{ fontSize: 12, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', alignItems: 'center' }}>
               <span style={{ color: 'var(--text-muted)' }}>Topic</span><span style={code}>{status.topic}</span>
             </div>
 
+            {chargingWhy && <div style={box('error')}>⛔ {chargingWhy}</div>}
             {sendErr && <div style={box('error')}>{sendErr}</div>}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog(false)} disabled={busy}>Cancel</button>
-              <button type="submit" className="btn btn-danger btn-sm" disabled={busy}>{busy ? 'Sending…' : 'Send reset'}</button>
+              <button type="submit" className="btn btn-danger btn-sm" disabled={busy || !!chargingWhy} style={busy || chargingWhy ? DISABLED_BTN : undefined}>{busy ? 'Sending…' : 'Send reset'}</button>
             </div>
           </form>
         </div>

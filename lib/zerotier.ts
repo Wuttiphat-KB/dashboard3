@@ -139,6 +139,67 @@ function exclusive<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
+// ── Join status, kept for the UI ("did the join work?") ───────────────────
+export type ZtStep = 'queued' | 'leaving' | 'joining' | 'authorizing' | 'waiting' | 'connected' | 'error' | 'left';
+export interface ZtStatus {
+  nwid: string;
+  step: ZtStep;
+  /** last change (ms) */
+  at: number;
+  /** when the current attempt started (ms) */
+  since: number;
+  connectedAt: number | null;
+  address: string | null;
+  routes: string[];
+  /** last network status the local service reported while waiting (OK, REQUESTING_CONFIGURATION, …) */
+  lastStatus: string | null;
+  error: string | null;
+}
+const ztStatus: Map<string, ZtStatus> = g.__ztStatus ??= new Map();
+g.__ztActive ??= null as string | null;
+
+function setStatus(nwid: string, patch: Partial<ZtStatus> & { step: ZtStep }): void {
+  const id = nwid.toLowerCase();
+  const prev = ztStatus.get(id);
+  const now = Date.now();
+  const startNew = patch.step === 'queued' || (patch.step === 'leaving' && prev?.step !== 'queued');
+  ztStatus.set(id, {
+    nwid: id,
+    since: startNew || !prev ? now : prev.since,
+    connectedAt: prev?.connectedAt ?? null,
+    address: prev?.address ?? null,
+    routes: prev?.routes ?? [],
+    lastStatus: prev?.lastStatus ?? null,
+    error: null,
+    ...patch,
+    at: now,
+  });
+}
+
+/** Last join attempt / state recorded for a station network (null = never used since the server started). */
+export function zerotierStatus(nwid: string): ZtStatus | null {
+  return ztStatus.get(nwid.toLowerCase()) ?? null;
+}
+
+/** True while another station network holds ZeroTier (this one would wait in the queue). */
+export function zerotierBusyWithOther(nwid: string): boolean {
+  return !!g.__ztActive && g.__ztActive !== nwid.toLowerCase();
+}
+
+/** What the local ZeroTier service says right now about this network (no join). */
+export async function zerotierLive(nwid: string): Promise<{ joined: boolean; status: string | null; addresses: string[]; routes: string[] }> {
+  const id = nwid.toLowerCase();
+  const nets: { id?: string; nwid?: string; status?: string; assignedAddresses?: unknown[]; routes?: unknown[] }[] = (await local('/network')) || [];
+  const n = nets.find(x => String(x.id || x.nwid || '').toLowerCase() === id);
+  if (!n) return { joined: false, status: null, addresses: [], routes: [] };
+  return {
+    joined: true,
+    status: n.status || null,
+    addresses: (n.assignedAddresses || []).map(String),
+    routes: routeTargets(n),
+  };
+}
+
 // ── Route-overlap detection ──────────────────────────────────────────────
 function parseCidr(cidr: string): { net: number; bits: number } | null {
   const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)\/(\d+)$/.exec(String(cidr || '').trim());
@@ -191,18 +252,22 @@ async function ensureOnly(nwid: string, stationNetworkIds: Set<string>): Promise
   if (!nodeId) throw new ZeroTierError('Could not read this server\'s ZeroTier node ID');
 
   // Leave other *station* networks only — never touch unrelated networks.
+  setStatus(target, { step: 'leaving' });
   const joined: any[] = (await local('/network')) || [];
   for (const n of joined) {
     const id = String(n.id || n.nwid || '').toLowerCase();
     if (id && id !== target && stationNetworkIds.has(id)) {
       await local(`/network/${id}`, { method: 'DELETE' }).catch(() => {});
+      if (ztStatus.has(id)) setStatus(id, { step: 'left' });
     }
   }
 
   const already = joined.find(n => String(n.id || n.nwid || '').toLowerCase() === target);
   if (!already || already.status !== 'OK') {
+    setStatus(target, { step: 'joining' });
     await local(`/network/${target}`, { method: 'POST', body: JSON.stringify({ allowManaged: true }) });
     // Authorise ourselves via Central (idempotent) and label the member.
+    setStatus(target, { step: 'authorizing' });
     await central(`/network/${target}/member/${nodeId}`, {
       method: 'POST',
       body: JSON.stringify({
@@ -213,11 +278,13 @@ async function ensureOnly(nwid: string, stationNetworkIds: Set<string>): Promise
   }
 
   // Wait until the network is up with an address and its managed routes.
+  setStatus(target, { step: 'waiting' });
   const deadline = Date.now() + JOIN_WAIT_MS;
   let last = '';
   while (Date.now() < deadline) {
     const n = await local(`/network/${target}`).catch(() => null);
     last = n?.status || 'unknown';
+    if (ztStatus.get(target)?.lastStatus !== last) setStatus(target, { step: 'waiting', lastStatus: last });
     if (n?.status === 'OK' && (n.assignedAddresses || []).length > 0) {
       // Give the OS a moment to install the managed routes after first join.
       if (!already || already.status !== 'OK') await sleep(2000);
@@ -240,6 +307,14 @@ async function ensureOnly(nwid: string, stationNetworkIds: Set<string>): Promise
           `Route conflict — another ZeroTier network on this server overlaps station network ${target}: ` +
           `${conflicts.join('; ')}. Leave that network on the server (zerotier-cli leave <id>) and retry.`, 409);
       }
+      const prevStep = ztStatus.get(target)?.step;
+      setStatus(target, {
+        step: 'connected',
+        lastStatus: 'OK',
+        address: String((n.assignedAddresses || [])[0] || '') || null,
+        routes: routeTargets(n),
+        connectedAt: prevStep === 'connected' ? (ztStatus.get(target)?.connectedAt ?? Date.now()) : Date.now(),
+      });
       return;
     }
     if (n?.status === 'ACCESS_DENIED' || n?.status === 'NOT_FOUND') {
@@ -276,6 +351,7 @@ function scheduleIdleLeave(nwid: string): void {
       if (g.__ztIdle.timer || g.__ztIdle.nwid !== nwid) return;
       try {
         await local(`/network/${nwid}`, { method: 'DELETE' });
+        setStatus(nwid, { step: 'left' });
         console.log(`[zerotier] left ${nwid} after ${Math.round(ms / 60_000)} min idle`);
       } catch (err: any) {
         console.warn(`[zerotier] idle leave of ${nwid} failed:`, err?.message || err);
@@ -297,12 +373,20 @@ export function zerotierIdleState(): { nwid: string | null; leavesInMs: number }
 export function withStationNetwork<T>(nwid: string, stationNetworkIds: Iterable<string>, fn: () => Promise<T>): Promise<T> {
   const ids = new Set([...stationNetworkIds].map(s => s.toLowerCase()));
   const target = nwid.toLowerCase();
+  if (g.__ztActive && g.__ztActive !== target) setStatus(target, { step: 'queued' });
   return exclusive(async () => {
     if (g.__ztIdle.timer) { clearTimeout(g.__ztIdle.timer); g.__ztIdle.timer = null; }
+    g.__ztActive = target;
     try {
-      await ensureOnly(target, ids);
+      try {
+        await ensureOnly(target, ids);
+      } catch (err) {
+        setStatus(target, { step: 'error', error: err instanceof Error ? err.message : String(err) });
+        throw err;
+      }
       return await fn();
     } finally {
+      g.__ztActive = null;
       scheduleIdleLeave(target);   // re-arm after every request, success or not
     }
   });

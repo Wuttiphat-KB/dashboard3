@@ -4,6 +4,8 @@
  * Alert types:
  *   1. temperature   — router temp ≥ 80°C
  *   2. meter         — meter value unchanged > 2 days
+ *                    + meter anomalies (lib/meterAnomaly.ts: restart 0, decrease, jump, frozen,
+ *                      equal heads, clock, burst) every 10 min — same rules as /api/meter-anomalies
  *   3. power         — PM count < expectedPmHead{N}
  *   4. script        — fault_status / plc script offline > 5 min
  *
@@ -16,6 +18,7 @@
 
 import { getStationDb, getDbByName } from '../mongo';
 import { broadcast } from '../ws';
+import { analyzeMeterDocs, applyAcks, describeFinding, METER_ANOMALY_LIMITS, type MeterAck } from '../../lib/meterAnomaly';
 
 const STATION_DB = 'Station';
 const PM_DB = 'PowerModule';
@@ -207,6 +210,52 @@ async function checkScriptOffline(stationId: string): Promise<void> {
   } catch {}
 }
 
+// ── Meter anomalies (the cabinet sent something wrong) ─────────
+// One alert per (station, rule, head) while the finding is listed; acknowledged events
+// (dashboard "รับทราบ", Station._meter_anomaly_acks) are left out, so their alert can fire again
+// for a later event. Station-config findings are not alerted. Runs every 10 min: it reads the
+// newest 300 meter docs of every station.
+const METER_ANOMALY_EVERY_MS = 10 * 60_000;
+let lastMeterAnomalyRun = 0;
+
+async function checkMeterAnomalies(stations: any[]): Promise<void> {
+  const now = Date.now();
+  if (now - lastMeterAnomalyRun < METER_ANOMALY_EVERY_MS) return;
+  lastMeterAnomalyRun = now;
+  const acks = await getStationDb().collection('_meter_anomaly_acks')
+    .find({}).toArray().catch(() => []) as unknown as MeterAck[];
+  const meterDb = getDbByName(METER_DB);
+
+  for (const st of stations) {
+    if (!st?.id || !String(st.mqttTopics?.meter || '').trim()) continue;
+    const colName = st.mongoCollections?.meter || st.name;
+    if (!colName) continue;
+    try {
+      const docs = await meterDb.collection(colName)
+        .find({}, { projection: { payload: 1, receivedAt: 1 } })
+        .sort({ _id: -1 }).limit(METER_ANOMALY_LIMITS.maxDocs).maxTimeMS(5_000).toArray();
+      const findings = applyAcks(analyzeMeterDocs(st, docs, now).findings, acks)
+        .filter(f => f.severity !== 'config');
+      const keys = new Set<string>();
+      for (const f of findings) {
+        const key = `meterAnomaly:${f.rule}:${f.head ?? 0}`;
+        keys.add(key);
+        const t = describeFinding(f);
+        await emitAlertOnce({
+          stationId: st.id, type: 'meter', alertKey: key,
+          severity: f.severity === 'critical' ? 'critical' : 'warning',
+          message: `${st.id}${f.head ? ` หัว ${f.head}` : ''}: ${t.title} — ${t.detail}`,
+        });
+      }
+      // Finding gone (cleared or acknowledged) → allow the alert again next time.
+      const prefix = `${st.id}:meterAnomaly:`;
+      for (const full of [...activeAlerts]) {
+        if (full.startsWith(prefix) && !keys.has(full.slice(st.id.length + 1))) activeAlerts.delete(full);
+      }
+    } catch {}
+  }
+}
+
 // ── Public entry: run all checks for all stations ──────────────
 
 export async function checkAllAlerts(): Promise<void> {
@@ -221,6 +270,7 @@ export async function checkAllAlerts(): Promise<void> {
         checkScriptOffline(st.id),
       ]);
     }
+    await checkMeterAnomalies(stations);
   } catch (err: any) {
     console.error('[alerts] check error:', err.message);
   }

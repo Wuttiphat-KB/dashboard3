@@ -7,6 +7,7 @@
 import { Station } from '@/lib/types';
 import type { ChargingStation } from '@/lib/charging';
 import { FleetStation } from './useFleet';
+import { buildPlcView } from '@/lib/plcView';
 
 interface CacheEntry<T> {
   data: T | null;
@@ -181,6 +182,46 @@ export function getDashboard(stationId: string) {
     fetchAndCache<any>(c, `/api/dashboard/${stationId}`).catch(() => {});
   }
   return c;
+}
+
+// ── Live PLC (WebSocket 'plc' messages → the open station page, no API round trip) ──
+// /api/dashboard is cached 5 s server-side and refetched at most every 4 s, so PLC values on the
+// station page used to lag 5–30 s. Each 'plc' WS message carries the whole payload; it is mapped
+// with the same buildPlcView() as the API and shown at once. Only stations with an open page are
+// kept. A live value wins over the API's plcData for LIVE_PLC_HOLD_MS after the last message.
+export const LIVE_PLC_HOLD_MS = 20_000;
+export interface LivePlc { view: ReturnType<typeof buildPlcView>; at: number; intervalMs: number | null }
+const livePlc = new Map<string, LivePlc>();
+const livePlcSubs = new Map<string, Set<() => void>>();
+
+export function pushLivePlc(stationId: string, payload: unknown): void {
+  const subs = livePlcSubs.get(stationId);
+  if (!subs || subs.size === 0) return;                 // nobody is looking at this station
+  if (!payload || typeof payload !== 'object') return;
+  const now = Date.now();
+  const prev = livePlc.get(stationId);
+  livePlc.set(stationId, {
+    view: buildPlcView(payload, null),
+    at: now,
+    intervalMs: prev && now - prev.at < 120_000 ? now - prev.at : prev?.intervalMs ?? null,
+  });
+  queueMicrotask(() => { for (const fn of subs) fn(); });
+}
+
+/** Latest live PLC view of a station, or null when none arrived in the last LIVE_PLC_HOLD_MS. */
+export function getLivePlc(stationId: string): LivePlc | null {
+  const l = livePlc.get(stationId);
+  return l && Date.now() - l.at < LIVE_PLC_HOLD_MS ? l : null;
+}
+
+export function subscribeLivePlc(stationId: string, fn: () => void): () => void {
+  let subs = livePlcSubs.get(stationId);
+  if (!subs) { subs = new Set(); livePlcSubs.set(stationId, subs); }
+  subs.add(fn);
+  return () => {
+    subs!.delete(fn);
+    if (subs!.size === 0) { livePlcSubs.delete(stationId); livePlc.delete(stationId); }
+  };
 }
 
 export function subscribe<T>(c: CacheEntry<T>, fn: () => void): () => void {

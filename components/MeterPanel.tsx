@@ -1,15 +1,159 @@
 'use client';
 
+import { useState } from 'react';
 import { MeterSnapshot, MeterLive, METER_MAX_KWH } from '@/lib/types';
 import { getMeterLed } from '@/lib/mockData';
 import { fmtTs, timeSince } from '@/lib/formatTime';
 import LineChart from './ui/LineChart';
+import { useSessionAccess } from './SessionProvider';
+import {
+  EVENT_RULES, METER_ANOMALY_LIMITS, RULE_LABEL, describeFinding, fmtDuration, worstSeverity,
+  type HeadReading, type MeterFinding, type MeterSeverity, type SessionResult,
+} from '@/lib/meterAnomaly';
+import { acknowledgeMeterEvent, type StationMeterAnomalies } from '@/lib/hooks/useMeterAnomalies';
+import { SEV_STYLE, SeverityBadge, findingWhen } from './meter/meterAnomalyUi';
 
 interface Props {
   history: MeterSnapshot[];
   meterLive?: MeterLive | null;
   stationId: string;
   chargerHeads?: number;
+  /** /api/meter-anomalies?stationId= (null while loading) */
+  anomalies?: StationMeterAnomalies | null;
+  anomaliesError?: string | null;
+}
+
+// ── Meter anomalies (lib/meterAnomaly.ts) ────────────────────────────────────
+
+const RESULT_TEXT: Record<SessionResult, { text: string; color: string }> = {
+  start:    { text: 'ข้อความแรกที่ตรวจ',          color: 'var(--text-muted)' },
+  ok:       { text: 'ปกติ',                       color: 'var(--ok-text)' },
+  zero:     { text: '0 kWh',                      color: 'var(--text-secondary)' },
+  carry:    { text: 'ค่าเดิม (CP.py เริ่มใหม่?)',   color: 'var(--text-muted)' },
+  restartZero: { text: 'ส่ง 0 (โปรแกรมเริ่มใหม่)', color: 'var(--error-text)' },
+  otherHead: { text: 'ค่าจากหัวอื่น', color: 'var(--error-text)' },
+  decrease: { text: RULE_LABEL.decrease,          color: 'var(--error-text)' },
+  jump:     { text: RULE_LABEL.jump,              color: 'var(--error-text)' },
+};
+
+const kwh2 = (wh: number) => (wh / 1000).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** One finding on the station's Meter tab: what, likely causes, effect, raw message, acknowledge. */
+function FindingCard({ f, canEdit }: { f: MeterFinding; canEdit: boolean }) {
+  const [showRaw, setShowRaw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const s = SEV_STYLE[f.severity];
+  const t = describeFinding(f);
+  const when = findingWhen(f);
+  const canAck = canEdit && EVENT_RULES.includes(f.rule) && !!f.at;
+
+  const ack = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await acknowledgeMeterEvent(f);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={{ background: s.bg, border: `1px solid ${s.border}`, borderRadius: 8, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <SeverityBadge severity={f.severity} />
+          <span style={{ fontSize: 14, fontWeight: 700, color: s.text }}>
+            {f.head ? `หัว ${f.head}: ` : ''}{t.title}
+          </span>
+          <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{when.main}{when.sub ? ` · ${when.sub}` : ''}</span>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {f.raw && (
+            <button type="button" className="btn btn-secondary btn-sm" aria-expanded={showRaw} onClick={() => setShowRaw(v => !v)}>
+              {showRaw ? 'ซ่อนข้อความดิบ' : 'ดูข้อความดิบ'}
+            </button>
+          )}
+          {canAck && (
+            <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={ack}
+              title="ซ่อนเหตุการณ์นี้ (และที่เกิดก่อนหน้า) · ถ้าเกิดซ้ำจะขึ้นใหม่">
+              {busy ? 'กำลังบันทึก…' : 'รับทราบ'}
+            </button>
+          )}
+        </div>
+      </div>
+      <div style={{ fontSize: 12, color: 'var(--text-primary)' }}>{t.detail}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>สาเหตุที่เป็นไปได้: {t.hint}</div>
+      {t.effect && <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>ผลต่อรายงาน: {t.effect}</div>}
+      {err && <div style={{ fontSize: 11, color: 'var(--error-text)' }}>รับทราบไม่สำเร็จ: {err}</div>}
+      {showRaw && f.raw && (
+        <pre style={{ margin: 0, fontSize: 11, maxHeight: 240, overflow: 'auto', background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '8px 10px', color: 'var(--text-secondary)' }}>
+          {JSON.stringify(f.raw, null, 2)}
+        </pre>
+      )}
+    </div>
+  );
+}
+
+/** Per head: the latest readings (1 row = 1 meter message where this head's value or time changed). */
+const ROW_CHOICES = [10, 25, 50, 100, 0] as const;   // 0 = all
+
+function HeadReadingsTable({ head, rows, periodic, label, limit }: { head: 1 | 2; rows: HeadReading[]; periodic: boolean; label: string; limit: number }) {
+  const all = periodic ? rows.filter(r => r.deltaWh !== 0) : rows;
+  const shown = limit > 0 ? all.slice(0, limit) : all;
+  const th = { position: 'sticky' as const, top: 0, zIndex: 1, background: 'var(--bg-card)', boxShadow: 'inset 0 -1px 0 var(--border)' };
+  return (
+    <div className="card">
+      <div className="card-header">
+        <span className="card-title">{periodic ? 'ค่าที่เปลี่ยนล่าสุด' : 'Session ที่จบล่าสุด'} · {label}</span>
+        <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+          {shown.length}/{all.length} แถว · {periodic ? 'ตู้นี้ส่งค่าเป็นระยะ' : '1 แถว = 1 session ที่จบ'}
+        </span>
+      </div>
+      {shown.length === 0 ? (
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '0.5rem 0' }}>ยังไม่มีข้อมูลในช่วงที่ตรวจ</div>
+      ) : (
+        <div className="table-wrapper" style={{ maxHeight: 560, overflowY: 'auto' }}>
+          <table style={{ fontSize: 12 }}>
+            <thead>
+              <tr>
+                <th style={th}>{periodic ? 'เวลา' : 'จบ session'}</th>
+                <th style={{ ...th, textAlign: 'right' }}>ค่า meter (kWh)</th>
+                <th style={{ ...th, textAlign: 'right' }}>เพิ่มขึ้น</th>
+                <th style={{ ...th, textAlign: 'right' }}>ห่างจากค่าเพิ่มครั้งก่อน</th>
+                <th style={{ ...th, textAlign: 'right' }}>kW ขั้นต่ำ</th>
+                <th style={th}>ผลตรวจ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r, i) => {
+                const res = RESULT_TEXT[r.result];
+                const bad = r.result === 'decrease' || r.result === 'jump' || r.result === 'restartZero' || r.result === 'otherHead';
+                const cell = bad ? { background: 'var(--error-bg)' } : undefined;
+                return (
+                  <tr key={`${head}-${r.docId ?? i}`}>
+                    <td style={{ ...cell, fontFamily: 'monospace', fontSize: 11 }}>{r.at ? fmtTs(r.at) : '—'}</td>
+                    <td style={{ ...cell, textAlign: 'right', fontWeight: bad ? 700 : 600, color: bad ? 'var(--error-text)' : undefined }}>{kwh2(r.valueWh)}</td>
+                    <td style={{ ...cell, textAlign: 'right', color: bad ? 'var(--error-text)' : r.deltaWh ? 'var(--ok-text)' : 'var(--text-muted)' }}>
+                      {r.deltaWh == null ? '—' : `${r.deltaWh > 0 ? '+' : r.deltaWh < 0 ? '−' : '+'}${kwh2(Math.abs(r.deltaWh))}`}
+                    </td>
+                    <td style={{ ...cell, textAlign: 'right', color: 'var(--text-secondary)' }}>{fmtDuration(r.gapMs)}</td>
+                    <td style={{ ...cell, textAlign: 'right', color: 'var(--text-secondary)' }}>{r.minKw == null ? '—' : r.minKw.toFixed(1)}</td>
+                    <td style={{ ...cell, color: res.color }}>{res.text}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div style={{ marginTop: 6, fontSize: 10, color: 'var(--text-muted)' }}>
+        kW ขั้นต่ำ = เพิ่มขึ้น ÷ เวลาตั้งแต่ค่าเพิ่มครั้งก่อน · เกิน {Math.round(METER_ANOMALY_LIMITS.headKw * METER_ANOMALY_LIMITS.maxPowerFactor)} kW หรือ {METER_ANOMALY_LIMITS.maxSessionWh / 1000} kWh ต่อครั้ง = กระโดดเกินจริง
+      </div>
+    </div>
+  );
 }
 
 const STALL_MS = 2 * 86_400_000;
@@ -21,14 +165,16 @@ const fmtKwh    = (wh: number) => {
 };
 
 // ── Fuel-gauge card for one meter head ───────────────────────────────────────
-function MeterGauge({ valueWh, label, led, stalled, timestamp }: {
+function MeterGauge({ valueWh, label, led, stalled, timestamp, flag }: {
   valueWh: number; label: string;
   led: 'ok' | 'error'; stalled: boolean;
   timestamp: string;
+  /** worst meter anomaly on this head: replaces the ACTIVE / STALLED badge */
+  flag?: { label: string; severity: MeterSeverity } | null;
 }) {
   const kwh      = WH_TO_KWH(valueWh);
   const pct      = Math.min((kwh / METER_MAX_KWH) * 100, 100);
-  const ledColor = led === 'ok' ? 'var(--ok)' : 'var(--error)';
+  const ledColor = flag ? SEV_STYLE[flag.severity].border : led === 'ok' ? 'var(--ok)' : 'var(--error)';
   // Tip color scales with fill: low = yellow (--warn), high = green (--ok)
   const barTip   = `color-mix(in srgb, var(--ok) ${pct.toFixed(0)}%, var(--warn))`;
 
@@ -37,7 +183,7 @@ function MeterGauge({ valueWh, label, led, stalled, timestamp }: {
       background: 'var(--bg-elevated)',
       borderRadius: 10,
       padding: '1.25rem',
-      border: `1px solid ${stalled ? 'var(--error)' : 'var(--border-subtle)'}`,
+      border: `1px solid ${flag ? SEV_STYLE[flag.severity].border : stalled ? 'var(--error)' : 'var(--border-subtle)'}`,
       display: 'flex', flexDirection: 'column', gap: 12,
     }}>
       {/* Header: LED + label + badge */}
@@ -46,13 +192,19 @@ function MeterGauge({ valueWh, label, led, stalled, timestamp }: {
           <div style={{
             width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
             background: ledColor, boxShadow: `0 0 10px ${ledColor}`,
-            animation: led === 'ok' ? 'pulse-led 2s ease-in-out infinite' : 'none',
+            animation: led === 'ok' && !flag ? 'pulse-led 2s ease-in-out infinite' : 'none',
           }} />
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{label}</span>
         </div>
-        <span className={`badge ${led === 'ok' ? 'badge-ok' : 'badge-error'}`}>
-          {led === 'ok' ? 'ACTIVE' : 'STALLED'}
-        </span>
+        {flag ? (
+          <span className="badge" style={{ background: SEV_STYLE[flag.severity].bg, color: SEV_STYLE[flag.severity].text }}>
+            {flag.label}
+          </span>
+        ) : (
+          <span className={`badge ${led === 'ok' ? 'badge-ok' : 'badge-error'}`}>
+            {led === 'ok' ? 'ACTIVE' : 'STALLED'}
+          </span>
+        )}
       </div>
 
       {/* Value */}
@@ -117,10 +269,22 @@ function MeterGauge({ valueWh, label, led, stalled, timestamp }: {
   );
 }
 
-export default function MeterPanel({ history, meterLive, stationId, chargerHeads = 2 }: Props) {
+export default function MeterPanel({ history, meterLive, stationId, chargerHeads = 2, anomalies, anomaliesError }: Props) {
+  const { canEdit } = useSessionAccess();
+  const [rowLimit, setRowLimit] = useState<number>(10);
   const latest = history[history.length - 1];
   const oldest = history[0];
   const showM2 = chargerHeads >= 2;
+
+  // Anomalies: findings for this station (already sorted, acknowledged events removed).
+  const findings = anomalies?.findings ?? [];
+  const headFlag = (head: 1 | 2) => {
+    const fs = findings.filter(f => f.head === head);
+    const w = worstSeverity(fs);
+    if (!w) return null;
+    const f = fs.find(x => x.severity === w)!;
+    return { label: RULE_LABEL[f.rule], severity: w };
+  };
 
   // Prefer the persistent "last increased" timestamps from `_meter_latest`
   // (kept across backend restarts). Fall back to the chart-history-based
@@ -153,6 +317,14 @@ export default function MeterPanel({ history, meterLive, stationId, chargerHeads
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      {/* Meter anomalies */}
+      {anomaliesError && (
+        <div style={{ fontSize: 11, color: 'var(--error-text)' }}>ตรวจค่า meter ผิดปกติไม่ได้: {anomaliesError}</div>
+      )}
+      {findings.map(f => (
+        <FindingCard key={`${f.rule}|${f.head ?? ''}`} f={f} canEdit={canEdit} />
+      ))}
+
       {/* Meter gauges */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
         <MeterGauge
@@ -161,6 +333,7 @@ export default function MeterPanel({ history, meterLive, stationId, chargerHeads
           led={led1}
           stalled={led1 === 'error'}
           timestamp={ts1 || new Date(0).toISOString()}
+          flag={headFlag(1)}
         />
         {showM2 && (
           <MeterGauge
@@ -169,9 +342,35 @@ export default function MeterPanel({ history, meterLive, stationId, chargerHeads
             led={led2}
             stalled={led2 === 'error'}
             timestamp={ts2 || new Date(0).toISOString()}
+            flag={headFlag(2)}
           />
         )}
       </div>
+
+      {/* Latest readings per head, with the rule result of each */}
+      {anomalies && (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-secondary)' }}>
+            <label htmlFor="meter-row-limit">แสดง</label>
+            <select
+              id="meter-row-limit"
+              className="input"
+              value={rowLimit}
+              onChange={e => setRowLimit(Number(e.target.value))}
+              style={{ width: 'auto', fontSize: 12, padding: '4px 8px' }}
+            >
+              {ROW_CHOICES.map(n => <option key={n} value={n}>{n === 0 ? 'ทั้งหมด' : `${n} แถวล่าสุด`}</option>)}
+            </select>
+            <span style={{ color: 'var(--text-muted)' }}>
+              ต่อหัว · ย้อนหลังได้สูงสุด {METER_ANOMALY_LIMITS.maxDocs} ข้อความ meter หรือ {METER_ANOMALY_LIMITS.windowMs / 86_400_000} วัน
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(440px, 100%), 1fr))', gap: '1rem' }}>
+            <HeadReadingsTable head={1} rows={anomalies.readings[1]} periodic={anomalies.periodic} label={showM2 ? 'หัว 1' : 'Meter'} limit={rowLimit} />
+            {showM2 && <HeadReadingsTable head={2} rows={anomalies.readings[2]} periodic={anomalies.periodic} label="หัว 2" limit={rowLimit} />}
+          </div>
+        </>
+      )}
 
       {/* Delta stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem' }}>

@@ -20,6 +20,10 @@ import ChargerQrCode from '@/components/ui/ChargerQrCode';
 import { qrCodeForHead } from '@/lib/chargerQr';
 import { describeWarranty, formatWarrantyDate, formatWarrantyYears, warrantyStatus } from '@/lib/warranty';
 import { useSessionAccess } from '@/components/SessionProvider';
+import { useSearchParams } from 'next/navigation';
+import { useStationMeterAnomalies } from '@/lib/hooks/useMeterAnomalies';
+import { worstSeverity } from '@/lib/meterAnomaly';
+import { SEV_STYLE } from '@/components/meter/meterAnomalyUi';
 const TABS = [
   { id: 'fault',       label: '⚠  Fault'          },
   { id: 'heartbeat',   label: '♡  Heartbeat'     },
@@ -36,16 +40,26 @@ const VECTOR_TABS = [
 export default function StationPage({ params }: { params: Promise<{ id: string }> }) {
   const { canEdit, isAdmin } = useSessionAccess();
   const { id }      = use(params);
-  const [tab, setTab] = useState('fault');
+  const searchParams = useSearchParams();
+  // ?tab=<id> opens that tab (the Meter overview's anomaly table links with ?tab=meter).
+  const [tab, setTab] = useState(() => {
+    const t = searchParams.get('tab');
+    return t && [...TABS, ...VECTOR_TABS].some(x => x.id === t) ? t : 'fault';
+  });
 
   const { stations, loading: stationsLoading } = useStations();
-  const { data, loading: dashLoading } = useDashboard(id);
+  const { data, loading: dashLoading, plcLive } = useDashboard(id);
 
   const station = stations.find(s => s.id === id || s.name === id);
   const [faultRange, setFaultRange] = useState<FaultRange>({ days: 7 });
   // Station links carry the station id, so the fault data starts loading with the page (not after the
   // station list has arrived). Once the list is in, the matched station's id is used.
   const faults  = useStationFaults(station?.id ?? (stationsLoading ? id : null), faultRange);
+  // Meter anomalies (lib/meterAnomaly.ts): dot on the Meter tab + cards / tables inside it.
+  const meterAnomalies = useStationMeterAnomalies(station?.id ?? (stationsLoading ? id : null));
+  const meterFindings = meterAnomalies.data?.findings ?? [];
+  const meterWorst = worstSeverity(meterFindings);
+  const meterHeadFlagged = (head: 1 | 2) => meterFindings.some(f => f.head === head && f.severity !== 'config');
   // null while /api/dashboard is still loading: the header and the Fault tab show without waiting for it.
   const status  = data ? (
     data.heartbeats.every(h => h.online) ? 'online'
@@ -212,12 +226,12 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
             {
               label: station.chargerHeads >= 2 ? 'Meter 1' : 'Meter',
               value: latest ? `${(latest.meter1Wh / 1000).toFixed(0)} kWh` : '—',
-              ok: true,
+              ok: !meterHeadFlagged(1),
             },
             ...(station.chargerHeads >= 2 ? [{
               label: 'Meter 2',
               value: latest ? `${(latest.meter2Wh / 1000).toFixed(0)} kWh` : '—',
-              ok: true,
+              ok: !meterHeadFlagged(2),
             }] : []),
             {
               label: 'Fans',
@@ -256,6 +270,13 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
         {[...TABS, ...(station.controllerType === 'vector' ? VECTOR_TABS : [])].map(t => (
           <button key={t.id} className={`tab ${tab === t.id ? 'tab-active' : ''}`} onClick={() => setTab(t.id)}>
             {t.label}
+            {t.id === 'meter' && meterWorst && (
+              <span
+                role="img"
+                aria-label="มีค่า meter ผิดปกติ"
+                style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginLeft: 6, verticalAlign: 'middle', background: SEV_STYLE[meterWorst].border }}
+              />
+            )}
           </button>
         ))}
       </div>
@@ -271,7 +292,8 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
           </div>
         )}
         {tab === 'heartbeat'   && data && <HeartbeatPanel   heartbeats={data.heartbeats} />}
-        {tab === 'meter'       && data && <MeterPanel        history={data.meterHistory}   meterLive={data.meterLive} stationId={station.id} chargerHeads={station.chargerHeads} />}
+        {tab === 'meter'       && data && <MeterPanel        history={data.meterHistory}   meterLive={data.meterLive} stationId={station.id} chargerHeads={station.chargerHeads}
+          anomalies={meterAnomalies.data} anomaliesError={meterAnomalies.error} />}
         {tab === 'temperature' && data && <TempPanel         routerData={data.routerData}  tempHistory={data.tempHistory} stationId={station.id} />}
         {tab === 'fanrpm'      && data && <FanRPMPanel       fanData={data.fanData}        stationId={station.id} />}
         {tab === 'scripts'     && data && <MqttScriptPanel   scripts={data.scripts}        stationId={station.id} />}
@@ -279,10 +301,12 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
         {/* Vector only, admins only: Reset relay → MQTT OCPP/<OCPPSTATION>/RelayResetVSECC.
             (Reboot controller via vSECC API = components/VectorRebootCard.tsx, parked 2026-12-14.) */}
         {tab === 'plc' && isAdmin && station.controllerType === 'vector' && (
-          <VectorRelayCard stationId={station.id} />
+          <VectorRelayCard stationId={station.id}
+            heads={[data?.plcData?.head1, data?.plcData?.head2].slice(0, station.chargerHeads || 2)
+              .map(h => ({ state: h?.chargeState ?? '', powerKw: h?.powerKw ?? 0 }))} />
         )}
         {/* PLC tab also holds the power modules (the Power Module tab was merged in) */}
-        {tab === 'plc'         && data && <PlcPanel          plcData={data.plcData}        stationId={station.id} chargerHeads={station.chargerHeads}
+        {tab === 'plc'         && data && <PlcPanel          plcData={data.plcData}        stationId={station.id} chargerHeads={station.chargerHeads} plcLive={plcLive}
           pm={{
             heads: data.powerModuleHeads,
             expectedPmHead1: station.expectedPmHead1 ?? station.expectedPmPerHead,
