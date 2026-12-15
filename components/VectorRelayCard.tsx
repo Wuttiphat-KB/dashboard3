@@ -27,6 +27,7 @@ interface Job {
 interface Status {
   topic: string | null; heartbeatTopic: string; broker: string | null; viaZeroTier: boolean;
   configured: boolean; configError: string | null; timeoutSec: number; job: Job | null;
+  zerotierField?: string | null; vseccApiUrl?: string | null;
 }
 
 type Tone = 'ok' | 'warn' | 'error' | 'info';
@@ -152,7 +153,15 @@ export default function VectorRelayCard({ stationId, heads }: {
   const blockers: { tone: Tone; text: string }[] = [];
   if (chargingWhy) blockers.push({ tone: 'error', text: `⛔ ${chargingWhy}` });
   if (status && !status.configured) blockers.push({ tone: 'warn', text: status.configError || 'broker ในตู้ยังไม่ได้ตั้งค่า' });
-  if (status && !status.broker) blockers.push({ tone: 'warn', text: 'สถานีนี้ไม่มี ZeroTier network ID / IP ใน Config — ต่อ broker ในตู้ไม่ได้' });
+  if (status && !status.broker) {
+    const seen = [
+      `ZeroTier = ${status.zerotierField ? JSON.stringify(status.zerotierField) : 'ว่าง'}`,
+      status.vseccApiUrl ? `vSECC API URL = ${JSON.stringify(status.vseccApiUrl)}` : '',
+    ].filter(Boolean).join(', ');
+    blockers.push({ tone: 'warn', text: status.zerotierField || status.vseccApiUrl
+      ? `ค่า ZeroTier / vSECC API URL ใน Config ใช้ต่อ broker ไม่ได้ (เซิร์ฟเวอร์อ่านได้: ${seen}) — ต้องเป็น network ID 16 หลัก หรือ IP`
+      : 'สถานีนี้ไม่มี ZeroTier network ID / IP ใน Config — ต่อ broker ในตู้ไม่ได้' });
+  }
   if (status && !status.topic) blockers.push({ tone: 'warn', text: `หา <OCPPSTATION> ไม่ได้ — heartbeat topic ต้องเป็น OCPP/<OCPPSTATION>/heartbeat (ตอนนี้: ${status.heartbeatTopic || 'ว่าง'}) แก้ใน Config` });
   const disabledWhy = !status ? '' : active ? 'กำลังสับ relay อยู่ — รอผลก่อน' : blockers.map(b => b.text).join(' · ');
   const blocked = busy || !!disabledWhy;
