@@ -443,7 +443,9 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 export function startVseccCollector(): void {
   if (g.__vseccCollectorStarted) return;
   g.__vseccCollectorStarted = true;
-  if (process.env.VSECC_COLLECTOR === '0') { console.log('[vsecc-collector] disabled (VSECC_COLLECTOR=0)'); return; }
+  // Off by default (2026-12-15): the collector hops between station ZeroTier networks and kept knocking
+  // Reset relay / test-join off their network. Set VSECC_COLLECTOR=1 to run it again.
+  if (process.env.VSECC_COLLECTOR !== '1') { console.log('[vsecc-collector] disabled (set VSECC_COLLECTOR=1 to enable)'); return; }
   if (!vseccConfigured()) { console.log('[vsecc-collector] not started — VSECC_USERNAME / VSECC_PASSWORD not set'); return; }
   void ensureRoot().catch(err => console.warn('[vsecc-collector]', err?.message || err));
   console.log(`[vsecc-collector] started → ${configuredRoot()} (every ${intervalMs() / 1000}s, keep ${retentionDays()} days)`);
