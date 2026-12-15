@@ -88,7 +88,7 @@ export default function ZeroTierStatus({ stationId }: { stationId: string }) {
       });
       const body = await res.json().catch(() => null);
       if (res.ok && body?.ok) {
-        setTestMsg({ ok: true, text: `join สำเร็จใน ${Math.round((body.ms || 0) / 1000)} วินาที${body.last?.address ? ` · IP ${body.last.address}` : ''}` });
+        setTestMsg({ ok: true, text: `join สำเร็จใน ${Math.round((body.ms || 0) / 1000)} วินาที${body.last?.address ? ` · IP ${body.last.address}` : ''} · ${(body.last?.routes || []).length ? `route ${body.last.routes.join(', ')}` : 'ไม่มี route'}${(body.last?.routes || []).some((r: string) => r.startsWith('192.168.')) ? '' : ' — ไม่มี route ไป LAN ของตู้ (192.168.x) ต้องเพิ่ม Managed Route ใน my.zerotier.com'}` });
       } else {
         setTestMsg({ ok: false, text: `join ไม่สำเร็จ: ${body?.error || `HTTP ${res.status}`}` });
       }
