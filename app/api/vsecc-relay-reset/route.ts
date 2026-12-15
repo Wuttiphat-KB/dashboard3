@@ -8,7 +8,7 @@ import { headFromPlc, isChargingNow } from '@/lib/charging';
 import { isNetworkId, withStationNetwork, ZeroTierError } from '@/lib/zerotier';
 import {
   relayResetTopic, relayJob, relayTimeoutMs, startRelayReset, RelayResetError,
-  vectorBrokerConfig, brokerTarget,
+  vectorBrokerConfig, brokerTarget, cleanZerotierField,
 } from '@/lib/vseccRelayReset';
 
 /**
@@ -69,6 +69,9 @@ export async function GET(req: NextRequest) {
       heartbeatTopic: found.st.mqttTopics?.heartbeat || '',
       broker: target ? `${target.host}:${target.port}` : null,
       viaZeroTier: !!target?.nwid,
+      // What the server read from Config, so a missing broker can be explained on the card (admin-only route).
+      zerotierField: found.st.zerotierIp == null ? null : String(found.st.zerotierIp),
+      vseccApiUrl: found.st.vseccApiUrl ? String(found.st.vseccApiUrl) : null,
       configured: cfg.ok,
       configError: cfg.ok ? null : cfg.reason,
       timeoutSec: Math.round(relayTimeoutMs() / 1000),
@@ -122,7 +125,7 @@ export async function POST(req: NextRequest) {
   }
   const reason = typeof body?.reason === 'string' ? body.reason.trim().slice(0, 300) : '';   // optional (not asked in the UI)
   const broker = `${target.host}:${target.port}`;
-  const networkIds = stations.map(s => s.zerotierIp).filter(isNetworkId);
+  const networkIds = stations.map(s => cleanZerotierField(s.zerotierIp)).filter(isNetworkId);
   const wrap = target.nwid
     ? (fn: () => Promise<void>) => withStationNetwork(target.nwid!, networkIds, fn)
     : undefined;

@@ -89,13 +89,23 @@ const NETWORK_ID = /^[0-9a-f]{16}$/i;   // same rule as isNetworkId in lib/zerot
  *   ZeroTier field = IP      → that IP
  */
 export function brokerTarget(st: { zerotierIp?: string; vseccApiUrl?: string }, lanHost: string, port: number): BrokerTarget | null {
-  if (st.vseccApiUrl) {
-    try { return { host: new URL(st.vseccApiUrl).hostname, port, nwid: null }; } catch { return null; }
+  const api = (st.vseccApiUrl || '').trim();
+  if (api) {
+    // Accept "192.168.3.11/api" as well as "http://192.168.3.11/api"; an unparseable value falls through to ZeroTier.
+    for (const u of [api, `http://${api}`]) {
+      try { return { host: new URL(u).hostname, port, nwid: null }; } catch { /* try next */ }
+    }
   }
-  const z = (st.zerotierIp || '').trim();
+  // Drop invisible characters a copy-paste can bring along (zero-width space, NBSP, quotes…).
+  const z = cleanZerotierField(st.zerotierIp);
   if (!z) return null;
   if (NETWORK_ID.test(z)) return { host: lanHost, port, nwid: z.toLowerCase() };
   return /^[\w.-]+$/.test(z) ? { host: z, port, nwid: null } : null;
+}
+
+/** ZeroTier field with whitespace and invisible / stray characters removed. */
+export function cleanZerotierField(v: unknown): string {
+  return String(v ?? '').replace(/[^\w.:-]/g, '');
 }
 
 /** mqtt.js error → what to tell the admin (never includes the password). */
