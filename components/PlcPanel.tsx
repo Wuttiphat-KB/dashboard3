@@ -32,7 +32,23 @@ interface Props {
 }
 
 /** "● LIVE · อัปเดต 2 วินาทีที่แล้ว · ตู้ส่งทุก ~3 วินาที" — ticks every second. */
-function LiveLine({ plcLive }: { plcLive?: { at: number; intervalMs: number | null } | null }) {
+/** Delay parts the Vector Monitor reports (PlcData.cabinetLagMs / vseccStale). Phoenix sends neither. */
+function delayParts(plcData: PlcData): string[] {
+  const out: string[] = [];
+  if (plcData.cabinetLagMs !== undefined) {
+    out.push(plcData.cabinetLagMs === null
+      ? 'นาฬิกาตู้ไม่ตรง วัดเวลาตู้→เซิร์ฟเวอร์ไม่ได้'
+      : `ตู้→เซิร์ฟเวอร์ ${(plcData.cabinetLagMs / 1000).toFixed(1)} วินาที`);
+  }
+  // Age of the newest vSECC value, only for a charging head (idle values do not change, so they age).
+  const heads = [plcData.head1, plcData.head2];
+  (plcData.vseccStale ?? []).forEach((s, i) => {
+    if (s != null && heads[i]?.chargeState === 'Charging') out.push(`ค่า vSECC หัว ${i + 1} อายุ ${s.toFixed(1)} วินาที`);
+  });
+  return out;
+}
+
+function LiveLine({ plcLive, delays = [] }: { plcLive?: { at: number; intervalMs: number | null } | null; delays?: string[] }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -56,6 +72,9 @@ function LiveLine({ plcLive }: { plcLive?: { at: number; intervalMs: number | nu
       {plcLive.intervalMs != null && (
         <span style={{ color: 'var(--text-muted)' }}>· ตู้ส่งข้อมูลทุก ~{Math.max(1, Math.round(plcLive.intervalMs / 1000))} วินาที</span>
       )}
+      {delays.map((d, i) => (
+        <span key={i} style={{ color: 'var(--text-muted)' }}>· {d}</span>
+      ))}
     </div>
   );
 }
@@ -470,7 +489,7 @@ export default function PlcPanel({ plcData, stationId, chargerHeads = 2, pm, plc
         </div>
       )}
 
-      <LiveLine plcLive={plcLive} />
+      <LiveLine plcLive={plcLive} delays={plcLive ? delayParts(plcData) : []} />
 
       {/* Summary */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem' }}>

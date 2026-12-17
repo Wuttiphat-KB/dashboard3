@@ -26,7 +26,12 @@ import { startPeakHoursAggregator, backfillPeakStation } from './modules/peakHou
 import { initVectorHandler, registerVectorStation, unregisterVectorStation } from './modules/vector';
 import { initFaultStatusHandlers } from './modules/faultStatus';
 import { initExceptionAlarmHandler, sweepExceptionAlarms } from './modules/exceptionAlarm';
+import { initOcppLogHandler } from './modules/ocppLog';
+import { initVseccFaultHandler } from './modules/vseccFaults';
+import { initControllerFaultHandlers } from './modules/controllerFaults';
 import { chargerFaultTopics, ocppStationFromHeartbeat } from '../lib/chargerFaults';
+import { OCPP_LOG_KEY, ocppLogTopic } from '../lib/ocppLog';
+import { controllerFaultTopics, controllerStationFromHeartbeat } from '../lib/controllerFaults';
 import { onMessage } from './mqtt';
 import { MOCK_STATIONS } from '../lib/mockData';
 import { scanStationCollections, pruneStaleStations } from '../lib/stationScan';
@@ -306,6 +311,11 @@ function registerStationConfig(station: StationConfig): void {
       console.warn(`[fault] ${station.id}: mqttTopics.faultStatus equals ${faultTopics.faultEvent} (clashes with the fault event topic)`);
     }
   }
+  // OCPP message log of the cabinet (OCPP/<OCPPSTATION>/log) → _ocpp_tx_log (idTag column of the Fault tab).
+  if (ocppStation) topics[OCPP_LOG_KEY] = ocppLogTopic(ocppStation);
+  // New controller's fault topics <STATION>/fault/event + /fault/status (→ same storage as FaultStatus).
+  const controllerStation = controllerStationFromHeartbeat(mqttTopics.heartbeat);
+  if (controllerStation) Object.assign(topics, controllerFaultTopics(controllerStation));
   registerStation(station.id, topics);
 
   registerHeartbeatStation(station.id, {
@@ -357,6 +367,9 @@ async function main() {
   initVectorHandler();
   initFaultStatusHandlers();
   initExceptionAlarmHandler();
+  initOcppLogHandler();
+  initControllerFaultHandlers();   // <STATION>/fault/event + /fault/status
+  initVseccFaultHandler();   // vSECC faults from the vectorState snapshot → _vsecc_faults
 
   // Router also feeds temperature module
   onMessage('router', (stationId, _topic, payload) => {

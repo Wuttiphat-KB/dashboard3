@@ -16,12 +16,12 @@ import { onMessage } from '../mqtt';
 import { ENV } from '../config';
 
 /** Write device online/offline status to MongoDB so API can read it */
-async function syncDeviceStatus(stationId: string, deviceKey: string, online: boolean, lastSeen: number): Promise<void> {
+async function syncDeviceStatus(stationId: string, deviceKey: string, online: boolean, lastSeen: number, extra?: Record<string, unknown>): Promise<void> {
   try {
     const db = getStationDb();
     await db.collection('_device_status').updateOne(
       { stationId, device: deviceKey },
-      { $set: { stationId, device: deviceKey, online, lastSeen: new Date(lastSeen), updatedAt: new Date() } },
+      { $set: { stationId, device: deviceKey, online, lastSeen: new Date(lastSeen), updatedAt: new Date(), ...extra } },
       { upsert: true },
     );
   } catch (err: any) {
@@ -174,8 +174,14 @@ function handleHeartbeat(deviceKey: DeviceKey, stationId: string, payload: unkno
     }
   }
 
-  // Sync to MongoDB for API access
-  syncDeviceStatus(stationId, deviceKey, true, device.lastSeen);
+  // Sync to MongoDB for API access. OCPP heartbeat: keep the edgebox's `relayResetCentral` flag
+  // (true / false / null = old edgebox without the field) — the Reset relay button picks its broker from it.
+  let extra: Record<string, unknown> | undefined;
+  if (deviceKey === 'heartbeat' && payload && typeof payload === 'object' && !Array.isArray(payload)) {
+    const f = (payload as Record<string, unknown>).relayResetCentral;
+    extra = { relayResetCentral: typeof f === 'boolean' ? f : null };
+  }
+  syncDeviceStatus(stationId, deviceKey, true, device.lastSeen, extra);
 
   // Broadcast state update
   broadcast('heartbeat', stationId, {

@@ -187,6 +187,8 @@ function mapApiToDashboard(stationId: string, raw: any): StationDashboardData {
     emergencyStop: plcRaw.emergencyStop ?? null,
     emergencyHeads: plcRaw.emergencyHeads ?? [],
     fanStatus1_8: '0',
+    cabinetLagMs: plcRaw.cabinetLagMs,
+    vseccStale: plcRaw.vseccStale,
     timestamp: plcRaw.timestamp || '',
     live: plcRaw.live !== false,
   } : {

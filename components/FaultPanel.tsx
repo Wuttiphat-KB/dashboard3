@@ -12,6 +12,7 @@ import {
 import { describeFault, meaningText, type FaultInfo } from '@/lib/faultCatalog';
 import type { FaultRange } from '@/lib/hooks/useFaults';
 import { withVehicle, type HeadStateAtFault, type HeadStateName } from '@/lib/faultHeadState';
+import type { IdTagAtFault } from '@/lib/ocppLog';
 
 /**
  * Station page — Fault tab + the red banner above the tabs.
@@ -204,15 +205,108 @@ function HeadStateCell({ states, missing, pending }: { states: (HeadStateAtFault
   );
 }
 
+/** "vSECC" mark on rows that come from the Vector controller's own snapshot (lib/vseccFaults.ts). */
+function VseccBadge() {
+  return (
+    <span className="badge badge-info" style={{ fontSize: 10, marginRight: 6 }}
+      title="fault ที่ controller Vector (vSECC) รายงานเอง — จาก vectorState: err_code / active_failures / E-stop / ฉนวน-IMD / เซนเซอร์อุณหภูมิ (ไม่ใช่ FaultStatus ของ CP.py)">
+      vSECC
+    </span>
+  );
+}
+
+const ID_TAG_VIA: Record<IdTagAtFault['via'], string> = {
+  session: 'ระหว่างชาร์จ (มี transaction)',
+  remoteStart: 'สั่งเริ่มจากแอป/ระบบ (RemoteStartTransaction) ยังไม่เริ่มชาร์จ',
+  authorize: 'แตะบัตร (Authorize) ยังไม่เริ่มชาร์จ',
+};
+
+/** "idTag" as text, for the CSV: "04A1B2C3D4", or "H1 AAA / H2 BBB" for the whole cabinet. */
+function idTagText(tags: IdTagAtFault[] | undefined): string {
+  if (!tags) return '';
+  return tags.map(t => (tags.length > 1 && t.connectorId != null ? `H${t.connectorId} ${t.idTag}` : t.idTag)).join(' / ');
+}
+const idTagVia = (tags: IdTagAtFault[] | undefined) => (tags ?? []).map(t => t.via).join(' / ');
+const idTagTxn = (tags: IdTagAtFault[] | undefined) =>
+  (tags ?? []).map(t => (t.transactionId != null ? String(t.transactionId) : '')).filter(Boolean).join(' / ');
+
+function idTagTitle(t: IdTagAtFault): string {
+  const parts = [ID_TAG_VIA[t.via]];
+  if (t.via === 'session') {
+    parts.push(`เริ่ม ${fmtDateTime(t.at)}`);
+    if (t.transactionId != null) parts.push(`transactionId ${t.transactionId}`);
+    parts.push(t.stop ? `หยุด ${fmtDateTime(t.stop)}${t.reason ? ` (${t.reason})` : ''}` : 'ยังไม่ได้รับ StopTransaction');
+    if (t.kwh != null) parts.push(`${t.kwh.toFixed(2)} kWh`);
+  } else {
+    parts.push(`เวลา ${fmtDateTime(t.at)}`);
+  }
+  if (t.status) parts.push(`CSMS ตอบ ${t.status}`);
+  return parts.join(' · ');
+}
+
+/**
+ * "idTag" cell: from the cabinet's OCPP log (lib/ocppLog.ts idTagsAtFault).
+ * undefined = no log for that time (`missing` says why) · [] = log covers it, nobody found.
+ */
+function IdTagCell({ tags, missing }: { tags: IdTagAtFault[] | undefined; missing: string }) {
+  if (!tags) return <td style={{ color: 'var(--text-muted)' }} title={missing}>—</td>;
+  if (tags.length === 0) {
+    return (
+      <td style={{ color: 'var(--text-muted)' }}
+        title="log OCPP ไม่มี session / RemoteStart / การแตะบัตรของหัวนี้ในเวลานั้น (หัวว่างอยู่ หรือข้อความ OCPP หายระหว่างทาง — log ส่งแบบ QoS 0)">
+        ไม่มี
+      </td>
+    );
+  }
+  return (
+    <td style={{ whiteSpace: 'nowrap' }}>
+      {tags.map((t, i) => (
+        <div key={i} title={idTagTitle(t)}>
+          {tags.length > 1 && t.connectorId != null && <span style={{ color: 'var(--text-muted)' }}>H{t.connectorId} </span>}
+          <span>{t.idTag}</span>
+          {t.via !== 'session' && <span style={{ color: 'var(--text-muted)', fontSize: 10 }}> · ก่อนเริ่มชาร์จ</span>}
+          {t.status && t.status !== 'Accepted' && <span className="badge badge-warn" style={{ fontSize: 10, marginLeft: 4 }}>{t.status}</span>}
+        </div>
+      ))}
+    </td>
+  );
+}
+
+/**
+ * "transactionId" cell: of the transaction running on the head when the fault started (same lookup as idTag).
+ * A start request without a transaction yet shows "—"; a transaction whose StartTransaction answer was not seen, "ไม่ทราบ".
+ */
+function TxnCell({ tags, missing }: { tags: IdTagAtFault[] | undefined; missing: string }) {
+  if (!tags || tags.length === 0) {
+    return <td style={{ color: 'var(--text-muted)' }} title={tags ? 'ไม่มี transaction บนหัวนี้ตอนเกิด fault' : missing}>—</td>;
+  }
+  return (
+    <td style={{ whiteSpace: 'nowrap' }}>
+      {tags.map((t, i) => {
+        const known = t.via === 'session' && t.transactionId != null;
+        const title = t.via !== 'session'
+          ? 'ยังไม่เริ่มชาร์จ (มีแค่การแตะบัตร / RemoteStart) จึงยังไม่มี transaction'
+          : known ? idTagTitle(t) : 'ไม่ได้รับคำตอบ StartTransaction จาก CSMS ใน log (ข้อความหาย) จึงไม่รู้เลข transaction';
+        return (
+          <div key={i} title={title} style={known ? undefined : { color: 'var(--text-muted)' }}>
+            {tags.length > 1 && t.connectorId != null && <span style={{ color: 'var(--text-muted)' }}>H{t.connectorId} </span>}
+            {t.via !== 'session' ? '—' : known ? t.transactionId : 'ไม่ทราบ'}
+          </div>
+        );
+      })}
+    </td>
+  );
+}
+
 function toCsv(episodes: FaultEpisodeJson[]): string {
   const esc = (v: unknown) => {
     const s = v === null || v === undefined ? '' : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ['start', 'end', 'durationSec', 'connector', 'head_state_at_fault', 'head_state_plc', 'errorCode', 'vendorErrorCodes', 'bit', 'meaning', 'meaning_source', 'info', 'open', 'endUnknown'];
+  const head = ['start', 'end', 'durationSec', 'connector', 'source', 'head_state_at_fault', 'head_state_plc', 'idTag', 'idTag_source', 'errorCode', 'vendorErrorCodes', 'transactionId', 'bit', 'meaning', 'meaning_source', 'info', 'open', 'endUnknown'];
   const lines = episodes.map(e => {
     const d = describeFault(e.errorCode, e.vendorErrorCodes);
-    return [e.start, e.end, e.durationSec, e.connectorId, headStateText(e.headStates), headStateRaw(e.headStates), e.errorCode, e.vendorErrorCodes.join(' '), d?.bit, meaningText(d), d?.sourceLabel, e.info, e.open, e.endUnknown].map(esc).join(',');
+    return [e.start, e.end, e.durationSec, e.connectorId, e.source === 'vsecc' ? 'vSECC' : 'CP.py', headStateText(e.headStates), headStateRaw(e.headStates), idTagText(e.idTags), idTagVia(e.idTags), e.errorCode, e.vendorErrorCodes.join(' '), idTagTxn(e.idTags), d?.bit, meaningText(d), d?.sourceLabel, e.info, e.open, e.endUnknown].map(esc).join(',');
   });
   return [head.join(','), ...lines].join('\n');
 }
@@ -293,7 +387,7 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
     );
   }
 
-  const heads = [...new Set(data.connectors.map(c => c.connectorId))].sort((a, b) => a - b);
+  const heads = [...new Set([...data.connectors.map(c => c.connectorId), ...data.episodes.map(e => e.connectorId)])].sort((a, b) => a - b);
   const maxDay = Math.max(1, ...data.perDay.map(d => d.count));
   const legacy = data.source === 'legacy';
   const rowCount = legacy ? logRows.length : episodes.length;
@@ -304,10 +398,10 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
 
   const download = () => {
     const csv = legacy
-      ? ['time,connector,head_state_at_fault,head_state_plc,message,bit,meaning,meaning_source,counted_as_fault', ...logRows.map(r => {
+      ? ['time,connector,source,head_state_at_fault,head_state_plc,idTag,idTag_source,message,transactionId,bit,meaning,meaning_source,counted_as_fault', ...logRows.map(r => {
           const d = describeFault(r.text);
           const q = (v: string | undefined) => `"${(v ?? '').replace(/"/g, '""')}"`;
-          return [r.at, r.connectorId, q(headStateText(r.headStates)), q(headStateRaw(r.headStates)), q(r.text), q(d?.bit), q(meaningText(d)), q(d?.sourceLabel ?? ''), r.fault].join(',');
+          return [r.at, r.connectorId, r.source === 'vsecc' ? 'vSECC' : 'FaultStatus', q(headStateText(r.headStates)), q(headStateRaw(r.headStates)), q(idTagText(r.idTags)), q(idTagVia(r.idTags)), q(r.text), q(idTagTxn(r.idTags)), q(d?.bit), q(meaningText(d)), q(d?.sourceLabel ?? ''), r.fault].join(',');
         })].join('\n')
       : toCsv(episodes);
     const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' });
@@ -325,12 +419,18 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
   const stateMissing = data.headState?.note
     ?? 'ไม่ได้อ่านสถานะหัว (อ่านเฉพาะ 400 ครั้งล่าสุดต่อการโหลด หรืออ่าน StatePLC ไม่สำเร็จ)';
   const rangeLabel = preset !== null ? `${data.days} วัน` : windowText(data);
+  const idTagMissing = data.ocppLog?.note
+    ?? (data.ocppLog?.firstSeenAt
+      ? `เริ่มเก็บ log OCPP ของตู้นี้เมื่อ ${fmtDateTime(data.ocppLog.firstSeenAt)} — fault ก่อนหน้านั้นไม่มีข้อมูล idTag`
+      : 'ไม่มีข้อมูล log OCPP');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
       <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-        แหล่งข้อมูล: {data.source !== 'legacy'
-          ? 'CP.py · _fault_status / _fault_status_log'
+        แหล่งข้อมูล: {data.source === 'vsecc'
+          ? 'vSECC (vectorState ของตู้ Vector) · ตู้นี้ยังไม่มี FaultStatus จาก CP.py'
+          : data.source !== 'legacy'
+          ? `CP.py · _fault_status / _fault_status_log${data.vsecc ? ' + vSECC (vectorState)' : ''}`
           : data.connectors.some(c => c.stateSource === 'script')
             ? 'DB FaultStatus (Auto_reset_plc.py รุ่นใหม่ · บันทึกทั้งตอนเกิด fault และตอนหาย)'
             : `DB FaultStatus เดิม (Auto_reset_plc.py · 1 ข้อความ = ตอนเกิด fault 1 ครั้ง เหมือนที่แจ้ง Telegram · ไม่มีเวลาที่หาย)${data.connectors.some(c => c.stateSource === 'plc') ? ' · สถานะตอนนี้ดูจากสถานะหัวชาร์จที่ PLC ส่งมา' : ''}`}
@@ -364,8 +464,14 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
             <ConnectorCard key={c.connectorId} c={c} legacy={data.source === 'legacy'} last={data.episodes.find(e => e.connectorId === c.connectorId && !e.open)} />
           ))}
         </div>
-        {data.connectors.length === 0 && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>ไม่มีเหตุการณ์ในช่วง {rangeLabel}</div>}
-        <Source>{data.source === 'legacy' ? 'FaultStatus DB (ข้อความล่าสุดของแต่ละหัว)' : '_fault_status (1 แถวต่อหัว)'}</Source>
+        {data.connectors.length === 0 && (
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            {data.source === 'vsecc'
+              ? 'ยังไม่ได้รับ FaultStatus จาก CP.py ของตู้นี้ จึงไม่มีสถานะรายหัว — สถานะหัวตอนนี้ดูได้ที่แท็บ PLC'
+              : `ไม่มีเหตุการณ์ในช่วง ${rangeLabel}`}
+          </div>
+        )}
+        <Source>{data.source === 'legacy' ? 'FaultStatus DB (ข้อความล่าสุดของแต่ละหัว)' : data.source === 'vsecc' ? '—' : '_fault_status (1 แถวต่อหัว)'}</Source>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'stretch' }}>
@@ -471,11 +577,11 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
           </div>
         </div>
         <div className="table-wrapper" style={{ marginTop: 10 }}>
-          <table style={{ minWidth: legacy ? 820 : 1100, fontSize: 12 }}>
+          <table style={{ minWidth: legacy ? 1010 : 1290, fontSize: 12 }}>
             {data.source === 'legacy' ? (
-              <thead><tr><th>เวลา</th><th>หัว</th><th title="สถานะหัวชาร์จจาก PLC ก่อนเกิด fault">สถานะหัวตอนเกิด</th><th>fault</th><th>บิต</th><th>ความหมาย</th></tr></thead>
+              <thead><tr><th>เวลา</th><th>หัว</th><th title="สถานะหัวชาร์จจาก PLC ก่อนเกิด fault">สถานะหัวตอนเกิด</th><th title="idTag จาก log OCPP ของตู้: ของ transaction ที่ชาร์จอยู่บนหัวนั้นตอนเกิด fault หรือการแตะบัตร / RemoteStart ไม่เกิน 10 นาทีก่อน ที่ยังไม่เริ่มชาร์จ">idTag</th><th>fault</th><th title="เลข transaction ที่ชาร์จอยู่บนหัวนั้นตอนเกิด fault (CSMS ตอบกลับ StartTransaction ใน log OCPP)">transactionId</th><th>บิต</th><th>ความหมาย</th></tr></thead>
             ) : (
-              <thead><tr><th>เริ่ม</th><th>จบ</th><th>นาน</th><th>หัว</th><th title="สถานะหัวชาร์จจาก PLC ก่อนเกิด fault">สถานะหัวตอนเกิด</th><th>errorCode</th><th>vendorErrorCode</th><th>บิต</th><th>ความหมาย</th><th>info</th></tr></thead>
+              <thead><tr><th>เริ่ม</th><th>จบ</th><th>นาน</th><th>หัว</th><th title="สถานะหัวชาร์จจาก PLC ก่อนเกิด fault">สถานะหัวตอนเกิด</th><th title="idTag จาก log OCPP ของตู้: ของ transaction ที่ชาร์จอยู่บนหัวนั้นตอนเกิด fault หรือการแตะบัตร / RemoteStart ไม่เกิน 10 นาทีก่อน ที่ยังไม่เริ่มชาร์จ">idTag</th><th>errorCode</th><th>vendorErrorCode</th><th title="เลข transaction ที่ชาร์จอยู่บนหัวนั้นตอนเกิด fault (CSMS ตอบกลับ StartTransaction ใน log OCPP)">transactionId</th><th>บิต</th><th>ความหมาย</th><th>info</th></tr></thead>
             )}
             <tbody>
               {legacy ? pageLog.map((r, i) => (
@@ -483,12 +589,15 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
                   <td suppressHydrationWarning style={r.fault ? undefined : { color: 'var(--text-secondary)' }}>{fmtDateTime(r.at)}</td>
                   <td style={r.fault ? undefined : { color: 'var(--text-secondary)' }}>{connectorLabel(r.connectorId)}</td>
                   {r.fault ? <HeadStateCell states={r.headStates} missing={stateMissing} pending={r.headStatesPending} /> : <td />}
+                  {r.fault ? <IdTagCell tags={r.idTags} missing={idTagMissing} /> : <td />}
                   <td style={r.fault ? undefined : { color: 'var(--text-secondary)' }}>
+                    {r.source === 'vsecc' && <VseccBadge />}
                     {r.text}
                     {r.kind === 'clear'
                       ? <span className="badge badge-ok" style={{ marginLeft: 8 }} title="fault หายแล้ว (ไม่นับเป็น fault)">หายแล้ว{r.durationSec != null ? ` · นาน ${formatDurationTh(r.durationSec)}` : ''}</span>
                       : !r.fault && <span className="badge badge-offline" style={{ marginLeft: 8 }} title="สถานะของหัว ไม่นับเป็น fault">สถานะ</span>}
                   </td>
+                  {r.fault ? <TxnCell tags={r.idTags} missing={idTagMissing} /> : <td />}
                   <BitCells info={describeFault(r.text)} />
                 </tr>
               )) : pageRows.map(e => (
@@ -502,14 +611,16 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
                   </td>
                   <td>{connectorLabel(e.connectorId)}</td>
                   <HeadStateCell states={e.headStates} missing={stateMissing} pending={e.headStatesPending} />
-                  <td>{e.errorCode || '—'}</td>
+                  <IdTagCell tags={e.idTags} missing={idTagMissing} />
+                  <td>{e.source === 'vsecc' && <VseccBadge />}{e.errorCode || '—'}</td>
                   <td>{e.vendorErrorCodes.join(', ') || '—'}</td>
+                  <TxnCell tags={e.idTags} missing={idTagMissing} />
                   <BitCells info={describeFault(e.errorCode, e.vendorErrorCodes)} />
                   <td style={{ color: 'var(--text-secondary)' }}>{e.info || ''}</td>
                 </tr>
               ))}
               {(legacy ? pageLog.length : pageRows.length) === 0 && (
-                <tr><td colSpan={legacy ? 6 : 10} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem' }}>{activeDay ? `ไม่มี fault วันที่ ${fmtDay(activeDay)}` : `ไม่มี fault ในช่วง ${rangeLabel}`}</td></tr>
+                <tr><td colSpan={legacy ? 8 : 12} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem' }}>{activeDay ? `ไม่มี fault วันที่ ${fmtDay(activeDay)}` : `ไม่มี fault ในช่วง ${rangeLabel}`}</td></tr>
               )}
             </tbody>
           </table>
@@ -517,7 +628,7 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10, fontSize: 11, color: 'var(--text-secondary)' }}>
           <span>{data.source === 'legacy'
             ? '1 แถว = 1 ข้อความ ตรงกับ Telegram · ชื่อ fault ใช้ชุดเดียวกับ CP.py (ข้อความเก่าแปลงชื่อให้ เช่น INACTIVE → CP LOSS)'
-            : '1 แถว = 1 ครั้งที่เข้า Faulted · หลายรหัสในครั้งเดียวรวมในแถวเดียว · * = ไม่ได้รับข้อความจบ fault'}</span>
+            : `1 แถว = 1 ครั้งที่เข้า Faulted · หลายรหัสในครั้งเดียวรวมในแถวเดียว · * = ไม่ได้รับข้อความจบ fault${data.vsecc ? ' · ป้าย vSECC = controller Vector รายงานเอง (อาจซ้ำกับแถวของ CP.py ในเหตุการณ์เดียวกัน)' : ''}`}</span>
           {pages > 1 && (
             <nav aria-label="เปลี่ยนหน้า" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
               <button className="btn btn-secondary btn-sm" aria-label="หน้าก่อนหน้า" disabled={current <= 1} onClick={() => setPage(current - 1)}>‹</button>
@@ -530,10 +641,18 @@ export default function FaultPanel({ stationId, data, loading, error, range, onR
           ? (data.connectors.some(c => c.stateSource === 'script')
             ? 'FaultStatus DB · Auto_reset_plc.py รุ่นใหม่บันทึกตอนบิต fault เปลี่ยน 0 → 1 และ 1 → 0 (- CLEARED) · ข้อความเก่าก่อนอัปเดตสคริปต์ไม่มีเวลาที่หาย'
             : 'FaultStatus DB · Auto_reset_plc.py บันทึก 1 ข้อความตอนบิต fault เปลี่ยน 0 → 1 (เหมือน Telegram) · ไม่บันทึกตอนหาย จึงไม่มีเวลาจบ / ระยะเวลา')
+          : data.source === 'vsecc'
+          ? '—'
           : '_fault_status_log (group by episodeId · จบ = ข้อความ fault:false · นาน = เวลาจบ − เวลาเริ่ม)'}</Source>
+        {data.vsecc && (
+          <Source>vSECC: _vsecc_faults · จาก vectorState ของตู้ (err_code, active_failures, E-stop, ฉนวน / IMD, เซนเซอร์อุณหภูมิเสีย) · เริ่ม = snapshot แรกที่เห็น · จบ = snapshot แรกที่หาย (ต้องเห็นติดกัน 2 snapshot) · เวลาตามที่ server ได้รับ · * = ตู้เงียบไปก่อน fault หาย</Source>
+        )}
         <Source>สถานะหัวตอนเกิด: {data.headState?.collection
           ? `StatePLC.${data.headState.collection} · สถานะล่าสุดที่ PLC ส่งก่อนเวลาเกิด fault (ไม่เกิน 15 นาที) · ข้าม Fault ที่ PLC เห็นก่อน OCPP ไม่เกิน 60 วินาที · ชี้ที่ป้ายเพื่อดูค่าจาก PLC`
           : (data.headState?.note ?? '—')}</Source>
+        <Source>idTag: {data.ocppLog?.firstSeenAt
+          ? `${data.ocppLog.topic ?? 'log OCPP ของตู้'} · เก็บตั้งแต่ ${fmtDateTime(data.ocppLog.firstSeenAt)}${data.ocppLog.lastSeenAt ? ` · ข้อความล่าสุด ${fmtDateTime(data.ocppLog.lastSeenAt)}` : ''} · idTag ของ transaction ที่ชาร์จอยู่บนหัวนั้นตอนเกิด fault (StartTransaction → StopTransaction) หรือการแตะบัตร / RemoteStart ไม่เกิน 10 นาทีก่อนที่ยังไม่เริ่มชาร์จ (“ก่อนเริ่มชาร์จ”) · ชี้ที่ idTag เพื่อดู transactionId, kWh, เหตุที่หยุด`
+          : (data.ocppLog?.note ?? '—')}</Source>
       </section>
     </div>
   );

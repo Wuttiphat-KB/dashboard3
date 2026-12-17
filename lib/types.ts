@@ -199,6 +199,10 @@ export interface PlcData {
   emergencyStop?: boolean | null;
   /** Heads whose PLC reports it (Phoenix fault bit 32); [] for Vector (one flag per cabinet). */
   emergencyHeads?: number[];
+  /** Vector: cabinet clock → backend delay in ms; null = cabinet clock not synced; undefined = not sent (Phoenix). */
+  cabinetLagMs?:  number | null;
+  /** Vector: age in s of the newest vSECC value per head [head1, head2] when the cabinet built the snapshot. */
+  vseccStale?:    [number | null, number | null];
   timestamp:      string;   // of the last payload received
   live?:          boolean;  // false → payload is stale or the station is offline; head values are blanked
 }

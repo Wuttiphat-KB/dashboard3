@@ -22,12 +22,17 @@ interface Reply {
 interface Job {
   id: string; topic: string; by: string; reason: string; startedAt: string; sentAt: string | null;
   acceptedAt: string | null; finishedAt: string | null; deadline: string; phase: Phase; reply: Reply | null; note: string | null;
-  broker: string; brokerDown: boolean;
+  broker: string; brokerDown: boolean; via?: 'cabinet' | 'central';
+  station?: string | null; replyStation?: string | null;
 }
 interface Status {
   topic: string | null; heartbeatTopic: string; broker: string | null; viaZeroTier: boolean;
   configured: boolean; configError: string | null; timeoutSec: number; job: Job | null;
   zerotierField?: string | null; vseccApiUrl?: string | null;
+  via?: 'cabinet' | 'central';
+  viaSetting?: 'auto' | 'cabinet' | 'central';
+  centralSupported?: boolean | null;
+  signed?: boolean;
 }
 
 type Tone = 'ok' | 'warn' | 'error' | 'info';
@@ -48,6 +53,12 @@ function reasonText(r?: string | null): string {
   if (!r) return '';
   if (r === 'busy') return 'คำสั่งก่อนหน้ายังไม่จบ (รวมช่วงรอ Vector กลับ) — รอแล้วกดใหม่';
   if (r === 'unknown type') return 'type ในคำสั่งผิด';
+  if (r === 'station mismatch') return 'ตู้ที่รับคำสั่งไม่ใช่สถานีนี้ — ตรวจ heartbeat topic ใน Config (ไม่ได้สับ relay)';
+  if (r === 'station missing') return 'คำสั่งไม่มีชื่อสถานี — ตู้ไม่ทำ (ไม่ได้สับ relay)';
+  if (r === 'bad signature') return 'ลายเซ็นคำสั่งไม่ถูก — RELAY_RESET_SECRET ของ dashboard กับตู้ไม่ตรงกัน (ไม่ได้สับ relay)';
+  if (r === 'signature missing') return 'คำสั่งไม่มีลายเซ็น — ตั้ง RELAY_RESET_SECRET ใน .env.local (ไม่ได้สับ relay)';
+  if (r === 'expired') return 'คำสั่งหมดอายุ — นาฬิกาของ server กับตู้ห่างกันเกิน 2 นาที (ไม่ได้สับ relay)';
+  if (r === 'replay') return 'ตู้เคยได้รับคำสั่ง id นี้แล้ว — กดใหม่ (ไม่ได้สับ relay)';
   if (r === 'vector never went offline') return 'ขา relay เปลี่ยนแล้วแต่ไฟ Vector ไม่ดับ — สาย / relay มีปัญหา';
   if (r.startsWith('vector not back after')) return `Vector ดับแล้วไม่กลับมา (${r}) — ต้องไปดูที่ตู้`;
   if (r === 'vector offline before relay') return 'Vector ดับอยู่ก่อนกด ยืนยันการตัดไฟไม่ได้';
@@ -60,9 +71,9 @@ function result(job: Job, timeoutSec: number): { tone: Tone; text: string } {
   const why = reasonText(r?.reason) || r?.error || '';
   const back = r?.vectorBackAfterS != null ? `กลับมาใน ${r.vectorBackAfterS} วินาที` : '';
   switch (job.phase) {
-    case 'sending':  return { tone: 'info', text: 'กำลังเชื่อม ZeroTier และ broker ในตู้ แล้วส่งคำสั่ง …' };
+    case 'sending':  return { tone: 'info', text: job.via === 'central' ? 'กำลังเชื่อม broker กลาง แล้วส่งคำสั่ง …' : 'กำลังเชื่อม ZeroTier และ broker ในตู้ แล้วส่งคำสั่ง …' };
     case 'sent':     return { tone: 'info', text: 'ส่งแล้ว — รอตู้ตอบรับ …' };
-    case 'accepted': return job.brokerDown
+    case 'accepted': return job.brokerDown && job.via !== 'central'
       ? { tone: 'info', text: 'Vector ดับตามที่สั่ง (broker ในตู้ดับไปด้วย) — รอ Vector กลับ … (ปกติเสร็จใน ~1 นาที นานสุด 4–5 นาที)' }
       : { tone: 'info', text: 'กำลังสับ relay … ตู้หยุดชาร์จทุกหัว แล้วตัดไฟ Vector 10 วินาที' };
     case 'done_ok':  return { tone: 'ok', text: `✓ สับ relay สำเร็จ — Vector ${r?.vectorOffAfterS != null ? `ดับหลังสั่ง ${r.vectorOffAfterS} วินาที, ` : ''}${back || 'กลับมาแล้ว'}` };
@@ -152,8 +163,8 @@ export default function VectorRelayCard({ stationId, heads }: {
   // Every reason the button is blocked, charging first (it is the one that matters at the cabinet).
   const blockers: { tone: Tone; text: string }[] = [];
   if (chargingWhy) blockers.push({ tone: 'error', text: `⛔ ${chargingWhy}` });
-  if (status && !status.configured) blockers.push({ tone: 'warn', text: status.configError || 'broker ในตู้ยังไม่ได้ตั้งค่า' });
-  if (status && !status.broker) {
+  if (status && !status.configured) blockers.push({ tone: 'warn', text: status.configError || (status.via === 'central' ? 'broker กลางยังไม่ได้ตั้งค่า' : 'broker ในตู้ยังไม่ได้ตั้งค่า') });
+  if (status && !status.broker && status.via !== 'central') {
     const seen = [
       `ZeroTier = ${status.zerotierField ? JSON.stringify(status.zerotierField) : 'ว่าง'}`,
       status.vseccApiUrl ? `vSECC API URL = ${JSON.stringify(status.vseccApiUrl)}` : '',
@@ -193,11 +204,21 @@ export default function VectorRelayCard({ stationId, heads }: {
             <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               topic <span style={code}>{status.topic || '—'}</span>
               broker <span style={code}>{status.broker || '—'}</span>
-              {status.viaZeroTier && <span>(ในตู้ ผ่าน ZeroTier)</span>}
+              {status.via === 'central' ? <span>(broker กลาง)</span> : status.viaZeroTier && <span>(ในตู้ ผ่าน ZeroTier)</span>}
+              <span title={status.viaSetting && status.viaSetting !== 'auto' ? `บังคับด้วย RELAY_RESET_VIA=${status.viaSetting}` : 'เลือกจาก relayResetCentral ใน heartbeat ล่าสุดของตู้'}>
+                · ตู้รองรับ broker กลาง: {status.centralSupported === true ? 'ใช่' : status.centralSupported === false ? 'ปิดไว้' : 'ยังไม่เห็น'}
+                {status.viaSetting && status.viaSetting !== 'auto' ? ` (บังคับ ${status.viaSetting})` : ''}
+              </span>
             </span>
           </div>
 
           {status.viaZeroTier && <ZeroTierStatus stationId={stationId} />}
+
+          {status.via === 'central' && !status.signed && (
+            <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>
+              ⚠ คำสั่งทาง broker กลางยังไม่มีลายเซ็น — ตั้ง RELAY_RESET_SECRET (ค่าเดียวกับตู้) ใน .env.local ไม่อย่างนั้นใครที่ต่อ broker ได้ก็สั่งตู้นี้ได้
+            </div>
+          )}
 
           {!active && blockers.map(b => (
             <div key={b.text} style={{ fontSize: 11, color: b.tone === 'error' ? 'var(--error-text)' : 'var(--warn-text)', fontWeight: b.tone === 'error' ? 600 : 400 }}>
@@ -224,6 +245,11 @@ export default function VectorRelayCard({ stationId, heads }: {
               </div>
 
               <div style={box(res.tone)}>{res.text}</div>
+              {job.replyStation && (
+                <div style={box('error')}>
+                  ⚠ ตู้ที่ตอบคือ <b>{job.replyStation}</b> ไม่ใช่ {job.station || 'สถานีนี้'} — คำสั่งอาจไปถึงตู้อื่น ตรวจ heartbeat topic ใน Config และแจ้งทีม edgebox
+                </div>
+              )}
               {job.note && active && !(job.phase === 'accepted' && job.brokerDown) && <div style={{ fontSize: 11, color: 'var(--warn-text)' }}>{job.note}</div>}
 
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>

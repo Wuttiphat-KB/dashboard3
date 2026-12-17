@@ -100,6 +100,65 @@ function nowPhoenixIso(): string {
 
 const PLC_BROADCAST_MIN_MS = 1_000;
 const lastPlcBroadcastAt = new Map<string, number>();
+const pendingPlcBroadcast = new Map<string, { payload: unknown }>();
+
+/**
+ * Live view for the open station page (Phoenix does the same in scriptHb.ts). At most one 'plc' WS
+ * message per PLC_BROADCAST_MIN_MS per station (every admin tab gets it). A payload arriving inside
+ * the window is sent when the window ends (latest wins) instead of being dropped, so a state change
+ * the cabinet sends right after a periodic snapshot is not held back until the next payload.
+ */
+function broadcastPlcLive(stationId: string, payload: unknown): void {
+  const pending = pendingPlcBroadcast.get(stationId);
+  if (pending) { pending.payload = payload; return; }
+  const wait = PLC_BROADCAST_MIN_MS - (Date.now() - (lastPlcBroadcastAt.get(stationId) ?? 0));
+  if (wait <= 0) {
+    lastPlcBroadcastAt.set(stationId, Date.now());
+    broadcast('plc', stationId, payload);
+    return;
+  }
+  pendingPlcBroadcast.set(stationId, { payload });
+  setTimeout(() => {
+    const p = pendingPlcBroadcast.get(stationId);
+    pendingPlcBroadcast.delete(stationId);
+    if (!p) return;
+    lastPlcBroadcastAt.set(stationId, Date.now());
+    broadcast('plc', stationId, p.payload);
+  }, wait);
+}
+
+/**
+ * E-stop state from the Monitor payload. Emergency loop reports 1 = OK / 0 = tripped; estop_active is the
+ * explicit button flag. Only an explicit 0 / "0" / true counts as pressed: some cabinets send
+ * `emergency: null, estop_active: null` (no E-stop data, e.g. Bhutan_Kaja_Throm 2026-12-17) and
+ * Number(null) === 0 used to show EMERGENCY STOP PRESSED while charging. Same rule as lib/vseccFaults.ts.
+ * Returns null when neither field carries a value, so the PLC tab shows "no data" instead of "not pressed".
+ */
+function vectorEstop(vp: any): boolean | null {
+  const e = vp?.emergency;
+  const s = vp?.estop_active;
+  if (s === true || e === 0 || e === '0') return true;
+  if (s === false || e === 1 || e === '1') return false;
+  return null;
+}
+
+/** Seconds as a number, or null when missing (num() would turn null into 0). */
+function numOrNull(v: unknown): number | null {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Cabinet → backend delay from the Monitor's `ts` (cabinet clock, ISO UTC). Trusted only when it
+ * looks synced (−2 s … +2 min): some Vector boxes have clocks years off. Otherwise null.
+ */
+function cabinetLagMs(vpTs: unknown, receivedMs: number): number | null {
+  const t = typeof vpTs === 'string' ? Date.parse(vpTs) : NaN;
+  if (!Number.isFinite(t)) return null;
+  const lag = receivedMs - t;
+  return lag > -2_000 && lag < 120_000 ? Math.max(0, lag) : null;
+}
 
 async function syncPlcDataFromVector(stationId: string, vp: any): Promise<void> {
   const c1 = vp?.connectors?.['1'] || {};
@@ -111,13 +170,14 @@ async function syncPlcDataFromVector(stationId: string, vp: any): Promise<void> 
   const iso = vp?.isolation || {};
   const temps = vp?.temps || {};
   const ts = nowPhoenixIso();
+  const receivedMs = Date.now();
 
   // PLC{N}_status: use power_module.status as a proxy (Vector doesn't expose
   // PLC1/PLC2 health separately). Active when status == "operative".
   const pmActive  = pm?.status === 'operative' ? 'Active' : 'Inactive';
   const imdActive = iso?.imd_status === 'operative' ? 'Active' : 'Inactive';
-  // Emergency loop reports 1 = OK / 0 = tripped. Combined with explicit estop.
-  const emergencyActive = vp?.estop_active === true || Number(vp?.emergency) === 0;
+  // true = pressed / loop tripped, false = OK, null = cabinet sends no E-stop data (see vectorEstop).
+  const emergencyActive = vectorEstop(vp);
   // temps.faulty is either null or an array of failed sensor names like ["t1","t3"]
   const tempSensorFaults: string[] = Array.isArray(temps?.faulty) ? temps.faulty.map((s: any) => String(s)) : [];
 
@@ -179,16 +239,16 @@ async function syncPlcDataFromVector(stationId: string, vp: any): Promise<void> 
     emergencyActive,            // true → station should be flagged DANGER on Device Status
     tempSensorFaults,           // array of broken sensor names ("t1","t3" …) or []
 
+    // Delay info for the PLC tab's LIVE line (live view only; StatePLC uses its own payload).
+    cabinetLagMs: cabinetLagMs(vp?.ts, receivedMs),   // cabinet clock → backend, null = clock not synced
+    vseccStale1:  numOrNull(c1.stale_s),              // age of the newest vSECC value in the snapshot, s
+    vseccStale2:  numOrNull(c2.stale_s),
+
     timestamp: ts,
   };
 
   // Live view: the open station page applies this at once (no Mongo / API round trip).
-  // Phoenix does the same in scriptHb.ts. At most one per second per station (every admin tab gets it).
-  const nowMs = Date.now();
-  if (nowMs - (lastPlcBroadcastAt.get(stationId) ?? 0) >= PLC_BROADCAST_MIN_MS) {
-    lastPlcBroadcastAt.set(stationId, nowMs);
-    broadcast('plc', stationId, payload);
-  }
+  broadcastPlcLive(stationId, payload);
 
   try {
     const db = getStationDb();
@@ -472,7 +532,7 @@ export function initVectorHandler(): void {
     const temps = vp?.temps || {};
     const pmActive  = pm?.status === 'operative' ? 'Active' : 'Inactive';
     const imdActive = iso?.imd_status === 'operative' ? 'Active' : 'Inactive';
-    const emergencyActive = vp?.estop_active === true || Number(vp?.emergency) === 0;
+    const emergencyActive = vectorEstop(vp);
     const tempSensorFaults: string[] = Array.isArray(temps?.faulty) ? temps.faulty.map((s: any) => String(s)) : [];
 
     const plcPayloadForStatePlc: any = {
