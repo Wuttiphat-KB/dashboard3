@@ -29,6 +29,49 @@ export async function legacyCollections(client: MongoClient): Promise<Set<string
   return names;
 }
 
+/** A `_stations` doc (id, name, displayName, mqttTopics.faultStatus, mongoCollections.statePlc are read). */
+export type LegacyStationRef = Record<string, unknown>;
+
+const nonEmpty = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+/** `OCPP/<X>/plc_heartbeat` → X (the name the station's own scripts use). */
+const topicStation = (v: unknown): string | null => {
+  const m = typeof v === 'string' ? /^OCPP\/([^/+#]+)\//.exec(v.trim()) : null;
+  return m ? m[1] : null;
+};
+
+/**
+ * The station's legacy `FaultStatus.<collection>`, or null. The fault script names the collection after the
+ * station as the script knows it: usually the station's name, but not always (KLONGLUANG4: name
+ * "Klongluang4_1", collection "Klongluang4"). Tried in order: name, id, then the script's name for the
+ * station — the segment of its faultStatus topic (`OCPP/<X>/plc_heartbeat`), its StatePLC collection, its
+ * display name. A fallback that is the name or id of a station in `taken` (all stations) is skipped, so a
+ * station never shows another station's messages.
+ */
+export function legacyCollectionFor(s: LegacyStationRef, names: Set<string>, taken?: Set<string>): string | null {
+  const name = nonEmpty(s.name);
+  const id = nonEmpty(s.id);
+  if (name && names.has(name)) return name;
+  if (id && names.has(id)) return id;
+  const topics = (s.mqttTopics ?? {}) as Record<string, unknown>;
+  const cols = (s.mongoCollections ?? {}) as Record<string, unknown>;
+  const fallbacks = [topicStation(topics.faultStatus), nonEmpty(cols.statePlc), nonEmpty(s.displayName)];
+  for (const c of fallbacks) {
+    if (c && names.has(c) && !(taken?.has(c))) return c;
+  }
+  return null;
+}
+
+/** Names and ids of the stations (for legacyCollectionFor's `taken`). */
+export function stationNameSet(docs: Record<string, unknown>[]): Set<string> {
+  const out = new Set<string>();
+  for (const d of docs) {
+    const id = nonEmpty(d.id); const name = nonEmpty(d.name);
+    if (id) out.add(id);
+    if (name) out.add(name);
+  }
+  return out;
+}
+
 /**
  * Events of each collection since `since` (by ObjectId time, which is real UTC), several collections
  * at a time. A collection that fails or times out is left out rather than failing the whole call.

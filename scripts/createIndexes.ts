@@ -9,6 +9,9 @@
 import 'dotenv/config';
 import { MongoClient } from 'mongodb';
 import { chargerFaultIndexes } from '../lib/chargerFaults';
+import { ocppLogIndexes } from '../lib/ocppLog';
+import { vseccFaultIndexes } from '../lib/vseccFaults';
+import { controllerFaultRawIndexes } from '../lib/controllerFaults';
 
 const MONGO_URI = process.env.MONGO_URI;
 if (!MONGO_URI) {
@@ -61,9 +64,9 @@ async function main() {
     }
   }
 
-  // 1b. Charger fault status / exception alarm collections (Station DB) — includes the TTL indexes
-  console.log('\n═ Station DB — charger faults / exception alarms ═');
-  for (const spec of chargerFaultIndexes()) {
+  // 1b. Charger fault status / exception alarm / OCPP transaction log collections (Station DB) — includes the TTL indexes
+  console.log('\n═ Station DB — charger faults / exception alarms / OCPP log / vSECC faults ═');
+  for (const spec of [...chargerFaultIndexes(), ...ocppLogIndexes(), ...vseccFaultIndexes(), ...controllerFaultRawIndexes()]) {
     const t = Date.now();
     try {
       const name = await client.db('Station').collection(spec.collection).createIndex(spec.keys, spec.options);

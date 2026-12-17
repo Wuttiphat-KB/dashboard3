@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { MongoClient } from 'mongodb';
 import { getMongoClient } from '@/lib/mongoClient';
 import { getRequestSession, visibleStationIds } from '@/lib/authorization';
-import { COL_FAULT_LOG, COL_FAULT_STATUS } from '@/lib/chargerFaults';
+import { COL_FAULT_LOG, COL_FAULT_STATUS, ocppStationFromHeartbeat } from '@/lib/chargerFaults';
 import {
   bangkokDayStart,
   buildEpisodes,
@@ -19,12 +19,14 @@ import {
   type StationFaultDetail,
 } from '@/lib/faultSummary';
 import { legacyEpisodes } from '@/lib/legacyFaults';
-import { legacyCollections, readLegacyWindow } from '@/lib/legacyFaultStore';
+import { legacyCollectionFor, legacyCollections, readLegacyWindow, stationNameSet } from '@/lib/legacyFaultStore';
 import { headFromPlc, liveHeadFault } from '@/lib/charging';
 import { isRecent, stalePlcState, stationStatus } from '@/lib/liveData';
 import { NO_DATA } from '@/lib/noDataLabels';
 import { headsOf } from '@/lib/faultHeadState';
 import { headStatesAtFaults, type HeadStateRequest } from '@/lib/faultHeadStateStore';
+import { COL_OCPP_LOG_STATUS, COL_OCPP_TX_LOG, buildTxModel, idTagsAtFault, ocppLogTopic, type TxRow } from '@/lib/ocppLog';
+import { COL_VSECC_FAULTS, vseccEpisode, type VseccFaultDoc } from '@/lib/vseccFaults';
 
 const STATION_DB = 'Station';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -110,9 +112,31 @@ async function buildDetail(client: MongoClient, stationId: string, win: { from: 
     .limit(20_000)
     .toArray();
   logDocsP.catch(() => {});   // awaited only for OCPP stations
+  // vSECC fault periods (Vector stations, server/modules/vseccFaults.ts), counted by start like the others.
+  const vseccP = db.collection(COL_VSECC_FAULTS)
+    .find({ stationId, start: { $gte: windowStart, $lt: windowEnd } }, {
+      projection: { _id: 0, stationId: 1, connectorId: 1, kind: 1, code: 1, start: 1, end: 1, open: 1, endUnknown: 1 },
+      maxTimeMS: 10_000,
+    })
+    .sort({ start: -1 })
+    .limit(5_000)
+    .toArray()
+    .catch(() => []);
+  // The cabinet's OCPP log (idTag column): from 1 day before the window, since a session may have started then.
+  const ocppP = Promise.all([
+    db.collection(COL_OCPP_LOG_STATUS).findOne({ stationId }, { projection: { _id: 0, firstSeenAt: 1, lastSeenAt: 1 }, maxTimeMS: 10_000 }).catch(() => null),
+    db.collection(COL_OCPP_TX_LOG)
+      .find({ stationId, at: { $gte: new Date(windowStart.getTime() - DAY_MS), $lt: new Date(windowEnd.getTime() + 60 * 60_000) } }, {
+        projection: { _id: 0, action: 1, kind: 1, uniqueId: 1, at: 1, connectorId: 1, idTag: 1, transactionId: 1, status: 1, meterStart: 1, meterStop: 1, reason: 1 },
+        maxTimeMS: 10_000,
+      })
+      .limit(20_000)
+      .toArray()
+      .catch(() => []),
+  ]);
   const [statusDocs, st] = await Promise.all([
     db.collection(COL_FAULT_STATUS).find({ stationId }, { maxTimeMS: 20_000 }).sort({ connectorId: 1 }).toArray(),
-    db.collection('_stations').findOne({ id: stationId }, { projection: { _id: 0, name: 1, hasPi5: 1, chargerHeads: 1, 'mongoCollections.statePlc': 1 } }),
+    db.collection('_stations').findOne({ id: stationId }, { projection: { _id: 0, id: 1, name: 1, displayName: 1, hasPi5: 1, chargerHeads: 1, 'mongoCollections.statePlc': 1, 'mqttTopics.heartbeat': 1, 'mqttTopics.faultStatus': 1, controllerType: 1 } }),
   ]);
   /** Server-clock start of each OCPP Faulted period (`connectorId|episodeId ms`), see headStates below. */
   const serverStart = new Map<string, Date>();
@@ -124,9 +148,10 @@ async function buildDetail(client: MongoClient, stationId: string, win: { from: 
   let legacy: FaultEpisode[] | null = null;
   let log: StationFaultDetail['log'];
 
-  if (statusDocs.length > 0) {
+  // CP.py source: latest-state docs, or log rows alone (a cabinet whose retained FaultStatus/<n> never arrived).
+  const logDocs = statusDocs.length > 0 ? await logDocsP : await logDocsP.catch(() => []);
+  if (statusDocs.length > 0 || logDocs.length > 0) {
     source = 'ocpp';
-    const logDocs = await logDocsP;
     connectors = statusDocs.map(d => ({
       connectorId: Number(d.connectorId),
       fault: d.fault === true,
@@ -164,7 +189,13 @@ async function buildDetail(client: MongoClient, stationId: string, win: { from: 
     }));
   } else {
     const names = await legacyCollections(client).catch(() => new Set<string>());
-    const col = st?.name && names.has(String(st.name)) ? String(st.name) : names.has(stationId) ? stationId : null;
+    const ref = { ...(st ?? {}), id: stationId };
+    let col = legacyCollectionFor(ref, names, new Set());   // name / id first (no lookup needed)
+    if (col && col !== String(st?.name ?? '') && col !== stationId) {
+      // A fallback (script name ≠ station name): make sure it is not another station's name or id.
+      const all = await db.collection('_stations').find({}, { projection: { _id: 0, id: 1, name: 1 }, maxTimeMS: 10_000 }).toArray().catch(() => []);
+      col = legacyCollectionFor(ref, names, stationNameSet(all.filter(d => d.id !== stationId)));
+    }
     if (col) {
       source = 'legacy';
       // Live PLC payload, read while the messages load (used below).
@@ -230,7 +261,17 @@ async function buildDetail(client: MongoClient, stationId: string, win: { from: 
 
   // Counted by start: a period that started before the window (or after its end) is left out. New source:
   // rows are read up to now so a period that ended after the window still gets its real end.
-  const episodes = (legacy ?? buildEpisodes(rows, current, now)).filter(e => e.start >= windowStart && e.start < windowEnd);
+  const baseEpisodes = (legacy ?? buildEpisodes(rows, current, now)).filter(e => e.start >= windowStart && e.start < windowEnd);
+  // vSECC fault periods join the list (marked "vSECC" in the table, counted in the per-day chart and frequent codes).
+  const isVector = st?.controllerType === 'vector';
+  const vsecc = ((await vseccP) as unknown as VseccFaultDoc[]).filter(d => d.start instanceof Date).map(d => vseccEpisode(d, now));
+  if (source === null && (isVector || vsecc.length > 0)) source = 'vsecc';
+  const episodes = [...baseEpisodes, ...vsecc].sort((a, b) => b.start.getTime() - a.start.getTime());
+  if (source === 'legacy' && log && vsecc.length) {
+    // The legacy table lists messages: each vSECC period appears as one row at its start.
+    log = [...log, ...vsecc.map(e => ({ at: e.start.toISOString(), connectorId: e.connectorId, text: e.errorCode ?? e.label, fault: true, source: 'vsecc' as const }))]
+      .sort((a, b) => b.at.localeCompare(a.at));
+  }
   const todayStart = bangkokDayStart(now);
 
   // Head state when each fault started (Available / Preparing / Charging), from StatePLC history.
@@ -267,6 +308,35 @@ async function buildDetail(client: MongoClient, stationId: string, win: { from: 
     }
   }
 
+  // idTag at each fault, from the cabinet's OCPP log (only faults after the backend started keeping it).
+  const [logStatus, txDocs] = await ocppP;
+  let ocppLog: StationFaultDetail['ocppLog'];
+  if (source !== null) {
+    const seg = ocppStationFromHeartbeat((st?.mqttTopics as { heartbeat?: unknown } | undefined)?.heartbeat);
+    const topic = seg ? ocppLogTopic(seg) : null;
+    const firstSeen = logStatus?.firstSeenAt instanceof Date ? logStatus.firstSeenAt : null;
+    const lastSeen = logStatus?.lastSeenAt instanceof Date ? logStatus.lastSeenAt : null;
+    ocppLog = {
+      topic,
+      firstSeenAt: firstSeen ? firstSeen.toISOString() : null,
+      lastSeenAt: lastSeen ? lastSeen.toISOString() : null,
+      ...(firstSeen ? {} : {
+        note: topic
+          ? `ยังไม่ได้รับ ${topic} จากตู้นี้ (ตู้ต้องส่ง log OCPP ขึ้น MQTT และ backend ต้องเป็นรุ่นที่เก็บ log นี้)`
+          : 'สถานีนี้ไม่มี heartbeat topic แบบ OCPP/<ตู้>/heartbeat จึงไม่รู้ว่า log OCPP ของตู้อยู่ topic ไหน',
+      }),
+    };
+    if (firstSeen) {
+      const model = buildTxModel(txDocs as unknown as TxRow[]);
+      const covered = (t: Date) => t.getTime() >= firstSeen.getTime() - 60_000;
+      episodes.forEach((e, i) => { if (covered(e.start)) episodeJson[i].idTags = idTagsAtFault(model, e.connectorId, e.start); });
+      for (const r of log ?? []) {
+        const at = new Date(r.at);
+        if (r.fault && covered(at)) r.idTags = idTagsAtFault(model, r.connectorId, at);
+      }
+    }
+  }
+
   const body: StationFaultDetail = {
     generatedAt: now.toISOString(),
     stationId,
@@ -282,6 +352,8 @@ async function buildDetail(client: MongoClient, stationId: string, win: { from: 
     todayCount: episodes.filter(e => e.start >= todayStart).length,
     ...(log ? { log } : {}),
     ...(headState ? { headState } : {}),
+    ...(ocppLog ? { ocppLog } : {}),
+    ...(isVector ? { vsecc: { tracked: true as const } } : {}),
   };
   return body;
 }

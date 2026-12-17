@@ -16,7 +16,7 @@ import {
   type FleetFaultSummary,
 } from '@/lib/faultSummary';
 import { legacyEpisodes } from '@/lib/legacyFaults';
-import { legacyCollections, readLegacyEventsIncremental } from '@/lib/legacyFaultStore';
+import { legacyCollectionFor, legacyCollections, readLegacyEventsIncremental, stationNameSet } from '@/lib/legacyFaultStore';
 
 const STATION_DB = 'Station';
 const FRESH_MS = 15_000;
@@ -111,8 +111,9 @@ async function buildSummary(allowedIds: string[] | null): Promise<FleetFaultSumm
     db.collection('_charge_daily')
       .find({ ...scope, date: energyDate }, { projection: { _id: 0, stationId: 1, head1: 1, head2: 1 }, maxTimeMS: 20_000 })
       .toArray(),
+    // All stations (names / ids keep a legacy fallback from taking another station's collection); scope applied below.
     db.collection('_stations')
-      .find(allowedIds === null ? {} : { id: { $in: allowedIds } }, { projection: { _id: 0, id: 1, name: 1 }, maxTimeMS: 20_000 })
+      .find({}, { projection: { _id: 0, id: 1, name: 1, displayName: 1, 'mqttTopics.faultStatus': 1, 'mongoCollections.statePlc': 1 }, maxTimeMS: 20_000 })
       .toArray(),
     legacyCollections(client).catch(err => {
       console.warn('[api/faults] legacy FaultStatus DB unavailable:', err instanceof Error ? err.message : err);
@@ -142,11 +143,14 @@ async function buildSummary(allowedIds: string[] | null): Promise<FleetFaultSumm
 
   // ── Legacy source: stations without new data that have a collection named like them ──
   const legacyFor = new Map<string, string>(); // collection name → station id
+  const taken = stationNameSet(stationDocs);
+  const visible = allowedIds === null ? null : new Set(allowedIds);
   for (const s of stationDocs) {
     const id = String(s.id);
+    if (visible && !visible.has(id)) continue;
     if (ocppStations.has(id)) continue;
-    const col = legacyNames.has(String(s.name)) ? String(s.name) : legacyNames.has(id) ? id : null;
-    if (col) legacyFor.set(col, id);
+    const col = legacyCollectionFor(s, legacyNames, taken);
+    if (col && !legacyFor.has(col)) legacyFor.set(col, id);
   }
   const legacyCurrent: CurrentFault[] = [];
   let legacyTracked = 0;

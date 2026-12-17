@@ -10,7 +10,7 @@ import TempPanel        from '@/components/TempPanel';
 import FanRPMPanel      from '@/components/FanRPMPanel';
 import MqttScriptPanel  from '@/components/MqttScriptPanel';
 import PlcPanel         from '@/components/PlcPanel';
-import VseccLogPanel    from '@/components/VseccLogPanel';
+import VseccSessionLogPanel from '@/components/VseccSessionLogPanel';
 import VectorRelayCard  from '@/components/VectorRelayCard';
 import FaultPanel, { FaultBanner } from '@/components/FaultPanel';
 import { useStationFaults, type FaultRange } from '@/lib/hooks/useFaults';
@@ -297,7 +297,8 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
         {tab === 'temperature' && data && <TempPanel         routerData={data.routerData}  tempHistory={data.tempHistory} stationId={station.id} />}
         {tab === 'fanrpm'      && data && <FanRPMPanel       fanData={data.fanData}        stationId={station.id} />}
         {tab === 'scripts'     && data && <MqttScriptPanel   scripts={data.scripts}        stationId={station.id} />}
-        {tab === 'vsecclog'    && station.controllerType === 'vector' && <VseccLogPanel stationId={station.id} />}
+        {/* Manager Log = vSECC Session Log from Mongo (_logvector_*), no ZeroTier. Old ZeroTier panel: components/VseccLogPanel.tsx (unused). */}
+        {tab === 'vsecclog'    && station.controllerType === 'vector' && <VseccSessionLogPanel stationId={station.id} />}
         {/* Vector only, admins only: Reset relay → MQTT OCPP/<OCPPSTATION>/RelayResetVSECC.
             (Reboot controller via vSECC API = components/VectorRebootCard.tsx, parked 2026-12-14.) */}
         {tab === 'plc' && isAdmin && station.controllerType === 'vector' && (

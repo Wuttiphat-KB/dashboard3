@@ -127,6 +127,11 @@ async function handle(stationId: string, topic: string, payload: unknown, source
   await queue.run(`${stationId}#${msg.connectorId}`, () => persist(stationId, msg, source, decision));
 }
 
+/** Also used by server/modules/controllerFaults.ts (the new controller's <STATION>/fault/* topics). */
+export function ingestFaultPayload(stationId: string, topic: string, payload: unknown, source: FaultSource): void {
+  run(stationId, topic, payload, source);
+}
+
 function run(stationId: string, topic: string, payload: unknown, source: FaultSource): void {
   handle(stationId, topic, payload, source).catch(err =>
     console.error(`[fault] write failed (${stationId}, ${topic}):`, err?.message || err),

@@ -8,6 +8,7 @@
  */
 
 import type { HeadStateAtFault } from './faultHeadState';
+import type { IdTagAtFault } from './ocppLog';
 
 export const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -104,6 +105,8 @@ export interface FaultEpisode {
   vendorErrorCodes: string[];
   info: string | null;
   label: string;
+  /** Station Fault tab: 'vsecc' = from the Vector controller's own snapshot (lib/vseccFaults.ts); absent = CP.py / legacy. */
+  source?: 'vsecc';
 }
 
 const key = (stationId: string, connectorId: number) => `${stationId}#${connectorId}`;
@@ -272,14 +275,23 @@ export interface FaultEpisodeJson extends Omit<FaultEpisode, 'start' | 'end'> {
   headStates?: (HeadStateAtFault | null)[];
   /** Station Fault tab only: the head state is still being read on the server (filled in on a later poll). */
   headStatesPending?: true;
+  /**
+   * Station Fault tab only: idTag(s) from the cabinet's OCPP log (lib/ocppLog.ts idTagsAtFault) — the transaction
+   * running on the head, else a start request just before. [] = log covers the time, nothing found;
+   * absent = the fault is older than the log kept for this station (see StationFaultDetail.ocppLog).
+   */
+  idTags?: IdTagAtFault[];
 }
 
 export function episodeToJson(e: FaultEpisode): FaultEpisodeJson {
   return { ...e, start: e.start.toISOString(), end: e.end ? e.end.toISOString() : null };
 }
 
-/** Where a station's fault data comes from: the new `_fault_status*` collections or the legacy `FaultStatus` DB. */
-export type FaultDataSource = 'ocpp' | 'legacy';
+/**
+ * Where a station's fault data comes from: the new `_fault_status*` collections (CP.py), the legacy `FaultStatus` DB,
+ * or — station Fault tab only, a Vector station without either — only the vSECC snapshot (`_vsecc_faults`).
+ */
+export type FaultDataSource = 'ocpp' | 'legacy' | 'vsecc';
 
 export interface FleetFaultStation {
   stationId: string;
@@ -359,12 +371,16 @@ export interface StationFaultDetail {
     connectorId: number;
     text: string;
     fault: boolean;
+    /** 'vsecc' = a vSECC fault period (its start) added to the legacy message list. */
+    source?: 'vsecc';
     /** "clear" = the fault went off (new script), with how long it lasted when its start is in the window. */
     kind?: 'clear';
     durationSec?: number | null;
     /** Fault messages only: the head's state just before (see FaultEpisodeJson.headStates). */
     headStates?: (HeadStateAtFault | null)[];
     headStatesPending?: true;
+    /** Fault messages only: see FaultEpisodeJson.idTags. */
+    idTags?: IdTagAtFault[];
   }[];
   /**
    * Where the "head state at fault" column comes from: the StatePLC collection read, or null with
@@ -373,5 +389,12 @@ export interface StationFaultDetail {
    * again a few seconds later; the server keeps reading in the background and caches the results).
    */
   headState?: { collection: string | null; note?: string; pending?: number };
+  /**
+   * The cabinet's OCPP log (MQTT `OCPP/<OCPPSTATION>/log`, kept by the backend from the first message it saw):
+   * topic, first / last message seen (server clock), and why there is no idTag at all when there is none.
+   */
+  ocppLog?: { topic: string | null; firstSeenAt: string | null; lastSeenAt: string | null; note?: string };
+  /** Vector station: vSECC faults are kept (from the vectorState snapshot) and merged into episodes / log. */
+  vsecc?: { tracked: true };
 }
 

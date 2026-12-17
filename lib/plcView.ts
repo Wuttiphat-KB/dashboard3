@@ -20,6 +20,12 @@ const num = (v: unknown): number => {
 };
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- payload keys are dynamic */
+const optNum = (v: unknown): number | null => {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
 export function buildPlcView(lastPlc: any, plcStale: string | null) {
   const p = plcStale ? {} : lastPlc;
   // Emergency stop. Vector: emergencyActive (estop pressed or loop broken, server/modules/vector.ts).
@@ -126,6 +132,10 @@ export function buildPlcView(lastPlc: any, plcStale: string | null) {
     ambientHum:      num(p['ambientHum']),
     ambientPressure: num(p['ambientPressure']),
     pi5Temp:         num(p['pi5_temp']),
+    // Vector only (Monitor `ts` / `stale_s`): cabinet → backend ms (null = cabinet clock not synced)
+    // and the age in s of the newest vSECC value per head. Missing for Phoenix.
+    cabinetLagMs: optNum(pr['cabinetLagMs']),
+    vseccStale:   [optNum(pr['vseccStale1']), optNum(pr['vseccStale2'])] as [number | null, number | null],
     timestamp: lastPlc?.timestamp || '',
   };
 }

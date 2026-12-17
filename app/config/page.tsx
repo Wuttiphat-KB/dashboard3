@@ -845,7 +845,7 @@ function ConfigPageInner() {
               value={form.mqttTopics.heartbeatPi5} onChange={v => setTopic('heartbeatPi5', v)}
               placeholder="ev/STID/heartbeatPI5"
               hint={'{"heartbeatPI5":1,"timestamp":"..."}'} />
-            <InputRow label="Router"
+            <InputRow label="Network (Router / SIM)"
               value={form.mqttTopics.router} onChange={v => setTopic('router', v)}
               placeholder="ev/STID/router/status"
               hint="connstate, temp (÷10 = °C), signal RSSI/RSRP/RSRQ" />
