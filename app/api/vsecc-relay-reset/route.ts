@@ -4,6 +4,7 @@ import { getRequestSession } from '@/lib/authorization';
 import { canOperate } from '@/lib/roles';
 import { loadStations } from '@/lib/stationRepository';
 import { audit } from '@/lib/audit';
+import { authenticate } from '@/lib/users';
 import { isRecent } from '@/lib/liveData';
 import { headFromPlc, isChargingNow } from '@/lib/charging';
 import { isNetworkId, withStationNetwork, ZeroTierError } from '@/lib/zerotier';
@@ -48,6 +49,10 @@ async function chargingHeads(st: any): Promise<{ heads: number[]; ageSec: number
   return { heads, ageSec: Number.isNaN(t) ? null : Math.max(0, Math.round((Date.now() - t) / 1000)) };
 }
 
+const PW_WINDOW_MS = 15 * 60_000;
+const PW_MAX_FAILS = 5;
+const pwFails: Map<string, { n: number; first: number }> = ((globalThis as any).__relayPwFails ??= new Map());
+
 async function operatorSession(req: NextRequest) {
   const session = await getRequestSession(req);
   if (!session) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
@@ -68,6 +73,7 @@ export async function GET(req: NextRequest) {
   if (a.error) return a.error;
   const stationId = new URL(req.url).searchParams.get('stationId') || '';
   if (!stationId) return NextResponse.json({ error: 'stationId is required' }, { status: 400 });
+
   try {
     const found = await findVectorStation(stationId);
     if (found.error) return found.error;
@@ -122,6 +128,23 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as any;
   const stationId = typeof body?.stationId === 'string' ? body.stationId : '';
   if (!stationId) return NextResponse.json({ error: 'stationId is required' }, { status: 400 });
+
+  // Re-enter the logged-in account's password before cutting the Vector's power.
+  const password = typeof body?.password === 'string' ? body.password : '';
+  if (!password) return NextResponse.json({ error: 'กรุณากรอกรหัสผ่านของบัญชีที่ login อยู่' }, { status: 400 });
+  const pf = pwFails.get(session.username);
+  if (pf && Date.now() - pf.first < PW_WINDOW_MS && pf.n >= PW_MAX_FAILS) {
+    return NextResponse.json({ error: 'ใส่รหัสผิดหลายครั้ง — ลองใหม่ใน 15 นาที' }, { status: 429 });
+  }
+  const who = await authenticate(session.username, password).catch(() => null);
+  if (!who) {
+    const cur = pf && Date.now() - pf.first < PW_WINDOW_MS ? pf : { n: 0, first: Date.now() };
+    cur.n++;
+    pwFails.set(session.username, cur);
+    void audit(session, 'vsecc_relay_reset', { req, target: stationId, ok: false, details: { stage: 'password', error: 'wrong password' } });
+    return NextResponse.json({ error: 'รหัสผ่านไม่ถูกต้อง' }, { status: 401 });
+  }
+  pwFails.delete(session.username);
 
   let st: any;
   let stations: any[];

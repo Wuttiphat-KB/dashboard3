@@ -109,6 +109,7 @@ export default function VectorRelayCard({ stationId, heads }: {
   const [busy, setBusy] = useState(false);
   const [sendErr, setSendErr] = useState('');
   const [dialog, setDialog] = useState(false);
+  const [password, setPassword] = useState('');
   const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
@@ -144,15 +145,17 @@ export default function VectorRelayCard({ stationId, heads }: {
     try {
       const res = await fetch('/api/vsecc-relay-reset', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stationId }),
+        body: JSON.stringify({ stationId, password }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j?.error || `HTTP ${res.status}`);
       setDialog(false);
+      setPassword('');
       setNow(Date.now());
     } catch (e: unknown) {
       setSendErr(e instanceof Error ? e.message : String(e));
     } finally {
+      setPassword('');
       setBusy(false);
       void load();
     }
@@ -195,7 +198,7 @@ export default function VectorRelayCard({ stationId, heads }: {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
             <button type="button" className="btn btn-danger btn-sm" disabled={blocked} style={blocked ? DISABLED_BTN : undefined}
-              onClick={() => { setDialog(true); setSendErr(''); }} title={disabledWhy}>
+              onClick={() => { setDialog(true); setSendErr(''); setPassword(''); }} title={disabledWhy}>
               ⚡ Reset relay vSECC
             </button>
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -277,21 +280,27 @@ export default function VectorRelayCard({ stationId, heads }: {
       )}
 
       {dialog && status?.topic && (
-        <div role="dialog" aria-modal="true" onClick={() => !busy && setDialog(false)}
+        <div role="dialog" aria-modal="true" onClick={() => { if (!busy) { setDialog(false); setPassword(''); } }}
           style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <form className="card" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); if (!busy && !chargingWhy) void send(); }}
+          <form className="card" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); if (!busy && !chargingWhy && password) void send(); }}
             style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12, padding: '1.25rem' }}>
             <div className="card-title" style={{ fontSize: 14, color: 'var(--error-text)' }}>⚡ Reset relay vSECC</div>
             <div style={{ fontSize: 12, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', alignItems: 'center' }}>
               <span style={{ color: 'var(--text-muted)' }}>Topic</span><span style={code}>{status.topic}</span>
             </div>
 
+            <label style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ color: 'var(--text-muted)' }}>รหัสผ่านของบัญชีที่ login อยู่ (ยืนยันก่อนส่งคำสั่ง)</span>
+              <input type="password" className="input" autoFocus autoComplete="current-password" value={password}
+                onChange={e => setPassword(e.target.value)} disabled={busy} placeholder="Password" />
+            </label>
+
             {chargingWhy && <div style={box('error')}>⛔ {chargingWhy}</div>}
             {sendErr && <div style={box('error')}>{sendErr}</div>}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog(false)} disabled={busy}>Cancel</button>
-              <button type="submit" className="btn btn-danger btn-sm" disabled={busy || !!chargingWhy} style={busy || chargingWhy ? DISABLED_BTN : undefined}>{busy ? 'Sending…' : 'Send reset'}</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setDialog(false); setPassword(''); }} disabled={busy}>Cancel</button>
+              <button type="submit" className="btn btn-danger btn-sm" disabled={busy || !!chargingWhy || !password} style={busy || chargingWhy || !password ? DISABLED_BTN : undefined}>{busy ? 'Sending…' : 'Send reset'}</button>
             </div>
           </form>
         </div>
