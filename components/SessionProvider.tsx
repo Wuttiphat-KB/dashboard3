@@ -27,22 +27,38 @@ export default function SessionProvider({ children }: { children: React.ReactNod
   const [access, setAccess] = useState<SessionAccess>(EMPTY);
   useEffect(() => {
     let active = true;
-    fetch('/api/auth/session', { cache: 'no-store' })
-      .then(async res => res.ok ? res.json() : null)
-      .then(session => {
-        if (!active) return;
-        const role = isAccountRole(session?.role) ? session.role : null;
-        const isAdmin = role === 'admin';
-        setAccess({
-          username: session?.username ?? null,
-          role,
-          canEdit: isAdmin, isAdmin, canOperate: canOperate(role), loading: false,
+    let kicked = false;
+    const check = (initial: boolean) => {
+      fetch('/api/auth/session', { cache: 'no-store' })
+        .then(async res => {
+          // Session no longer valid (user deleted / disabled / role changed / built-in admin retired) → back to login.
+          if (res.status === 401 && !initial && !kicked && !window.location.pathname.startsWith('/login')) {
+            kicked = true;
+            await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+            window.location.href = '/login';
+            return undefined;
+          }
+          return res.ok ? res.json() : null;
+        })
+        .then(session => {
+          if (!active || session === undefined) return;
+          const role = isAccountRole(session?.role) ? session.role : null;
+          const isAdmin = role === 'admin';
+          setAccess({
+            username: session?.username ?? null,
+            role,
+            canEdit: isAdmin, isAdmin, canOperate: canOperate(role), loading: false,
+          });
+        })
+        .catch(() => {
+          if (active && initial) setAccess({ ...EMPTY, loading: false });
         });
-      })
-      .catch(() => {
-        if (active) setAccess({ ...EMPTY, loading: false });
-      });
-    return () => { active = false; };
+    };
+    check(false);
+    const timer = setInterval(() => check(false), 30_000);
+    const onFocus = () => check(false);
+    window.addEventListener('focus', onFocus);
+    return () => { active = false; clearInterval(timer); window.removeEventListener('focus', onFocus); };
   }, []);
   return <SessionContext.Provider value={access}>{children}</SessionContext.Provider>;
 }

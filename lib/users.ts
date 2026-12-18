@@ -116,6 +116,10 @@ export async function sessionStillValid(s: { username: string; role: AccountRole
   return !!rec && !rec.disabled && rec.role === s.role;
 }
 
+async function hasOtherActiveAdmin(c: any, username: string): Promise<boolean> {
+  return !!(await c.findOne({ role: 'admin', disabled: { $ne: true }, username: { $ne: username } }, { projection: { _id: 1 } }));
+}
+
 // ── CRUD (admin API) ─────────────────────────────────────────────────────
 function validateFields(input: { role?: unknown; password?: unknown }, creating: boolean) {
   if (creating || input.role !== undefined) {
@@ -171,6 +175,9 @@ export async function updateUser(usernameRaw: string, input: any): Promise<{ bef
   if (input.disabled !== undefined) $set.disabled = !!input.disabled;
   if (input.password !== undefined) $set.passwordHash = await hashPassword(String(input.password));
 
+  const losesAdmin = before.role === 'admin' && !before.disabled && (role !== 'admin' || $set.disabled === true);
+  if (losesAdmin && !(await hasOtherActiveAdmin(c, username))) throw new UserError('Cannot remove the last active admin');
+
   await c.updateOne({ username }, { $set, $unset });
   invalidateUserCache(username);
   const after: any = await c.findOne({ username }, { projection: { passwordHash: 0, _id: 0 } });
@@ -182,6 +189,9 @@ export async function deleteUser(usernameRaw: string): Promise<UserRecord> {
   const c = await col();
   const before: any = await c.findOne({ username }, { projection: { passwordHash: 0, _id: 0 } });
   if (!before) throw new UserError('User not found', 404);
+  if (before.role === 'admin' && !before.disabled && !(await hasOtherActiveAdmin(c, username))) {
+    throw new UserError('Cannot delete the last active admin');
+  }
   await c.deleteOne({ username });
   invalidateUserCache(username);
   return before;

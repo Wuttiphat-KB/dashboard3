@@ -3,7 +3,7 @@ import { getMongoClient } from '@/lib/mongoClient';
 import { getRequestSession } from '@/lib/authorization';
 import { loadStations } from '@/lib/stationRepository';
 import { listUsers, createUser, UserError, MIN_PASSWORD_LENGTH } from '@/lib/users';
-import { getExpectedCredentials } from '@/lib/auth';
+import { getExpectedCredentials, envAdminEnabled } from '@/lib/auth';
 import { listCustomers } from '@/lib/customers';
 import { audit } from '@/lib/audit';
 
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     }));
     return NextResponse.json({
       users, customers, minPasswordLength: MIN_PASSWORD_LENGTH,
-      builtInAdmin: getExpectedCredentials().username,
+      builtInAdmin: envAdminEnabled() ? getExpectedCredentials().username : '',
     }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err: any) {
     console.error('[api/users] error:', err?.message || err);

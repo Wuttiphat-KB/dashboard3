@@ -25,9 +25,17 @@ export interface SessionIdentity {
   role: AccountRole;
 }
 
-/** The .env.local AUTH_USERNAME account is a built-in admin that always works (bootstrap / recovery). */
+/**
+ * The old built-in .env admin (AUTH_USERNAME / AUTH_PASSWORD) is retired: all accounts live in
+ * Station._users. For emergency recovery only, set AUTH_BUILTIN_ADMIN=1 plus AUTH_USERNAME /
+ * AUTH_PASSWORD in .env.local and restart; remove it again afterwards.
+ */
+export function envAdminEnabled(): boolean {
+  return process.env.AUTH_BUILTIN_ADMIN === '1' && !!process.env.AUTH_USERNAME && !!process.env.AUTH_PASSWORD;
+}
+
 export function isEnvAdmin(username: string): boolean {
-  return username === getExpectedCredentials().username;
+  return envAdminEnabled() && username === getExpectedCredentials().username;
 }
 
 export const TOKEN_TTL_MS   = 7 * 86_400_000;  // 7 days (legacy fallback — sessions now expire daily, see nextDailyExpiry)
@@ -71,6 +79,7 @@ export function getExpectedCredentials(): { username: string; password: string }
 
 /** Constant-time check of the built-in .env admin credentials. */
 export function checkEnvAdmin(user: string, pass: string): boolean {
+  if (!envAdminEnabled()) return false;
   const exp = getExpectedCredentials();
   if (user.length !== exp.username.length || pass.length !== exp.password.length) return false;
   let diff = 0;
