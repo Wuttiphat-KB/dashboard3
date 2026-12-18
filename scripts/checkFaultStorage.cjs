@@ -3,6 +3,7 @@
 //   _fault_status / _fault_status_log   CP.py FaultStatus (OCPP/<name>/FaultStatus…)      server/modules/faultStatus.ts
 //   _vsecc_faults                       Vector vSECC faults from vectorState              server/modules/vseccFaults.ts
 //   _ocpp_tx_log / _ocpp_log_status     cabinet OCPP log (OCPP/<name>/log) → idTag         server/modules/ocppLog.ts
+//   _ocpp_offline_log                   cabinet offline events (same topic) → tab OCPP Log  server/modules/ocppLog.ts
 // Times printed in Thai time. Writes nothing.
 const fs = require('fs');
 const path = require('path');
@@ -59,6 +60,7 @@ const ago = d => (d instanceof Date ? `${Math.round((Date.now() - d.getTime()) /
 
   console.log('\n── OCPP log (idTag) ──');
   await summary('_ocpp_tx_log', 'receivedAt', { StartTransaction: { action: 'StartTransaction', kind: 'call' } });
+  await summary('_ocpp_offline_log', 'receivedAt', { offlineStart: { event: 'offlineStart' }, offlineEnd: { event: 'offlineEnd' }, 'ย้อนหลัง': { buffered: true } });
   if (names.has('_ocpp_log_status')) {
     const st = await db.collection('_ocpp_log_status').find({}).sort({ lastSeenAt: -1 }).toArray();
     console.log(`_ocpp_log_status: ${st.length} สถานีที่เคยได้รับ OCPP/<ตู้>/log`);

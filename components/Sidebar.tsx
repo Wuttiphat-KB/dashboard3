@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSessionAccess } from './SessionProvider';
+import { ROLE_LABEL, ROLE_TITLE } from '@/lib/roles';
 
 const SIDEBAR_W     = 220;
 const SIDEBAR_W_COL = 52;
@@ -108,7 +109,7 @@ function NavLink({ href, label, abbr, isActive, onClick, collapsed }: {
 
 export default function Sidebar({ open, onClose, collapsed, onToggleCollapse, theme, onToggleTheme }: Props) {
   const pathname = usePathname();
-  const { canEdit, username, role, customer } = useSessionAccess();
+  const { canEdit, canOperate, username, role } = useSessionAccess();
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -199,7 +200,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse, th
           )}
           {collapsed && <div style={{ height: 4 }} />}
 
-          {NAV_MAIN.filter(({ href }) => canEdit || !['/config', '/settings'].includes(href)).map(({ href, label, abbr }) => (
+          {NAV_MAIN.filter(({ href }) => href === '/settings' ? canEdit : href === '/config' ? canOperate : true).map(({ href, label, abbr }) => (
             <NavLink
               key={href}
               href={href} label={label} abbr={abbr}
@@ -282,12 +283,13 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse, th
             {/* Theme toggle */}
             {username && (
               <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 10, overflow: 'hidden', textOverflow: 'ellipsis' }}
-                title={role === 'customer' ? `Customer: ${customer}` : 'Administrator'}>
+                title={role ? ROLE_TITLE[role] : undefined}>
                 {username}
-                <span className={`badge ${role === 'admin' ? 'badge-info' : 'badge-warn'}`} style={{ marginLeft: 6, fontSize: 9 }}>
-                  {role === 'admin' ? 'Admin' : 'Customer'}
-                </span>
-                {role === 'customer' && customer && <div style={{ fontSize: 10, marginTop: 2 }}>{customer} · read only</div>}
+                {role && (
+                  <span className={`badge ${role === 'admin' ? 'badge-info' : 'badge-ok'}`} style={{ marginLeft: 6, fontSize: 9 }}>
+                    {ROLE_LABEL[role]}
+                  </span>
+                )}
               </div>
             )}
             <button

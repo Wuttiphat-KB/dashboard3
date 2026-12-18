@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMongoClient } from '@/lib/mongoClient';
-import { getRequestSession, requireEditor, visibleStationIds } from '@/lib/authorization';
+import { getRequestSession, requireOperator, visibleStationIds } from '@/lib/authorization';
 import { audit } from '@/lib/audit';
 import { cachedResponse } from '@/lib/apiCache';
 
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const denied = await requireEditor(req);
+  const denied = await requireOperator(req);   // admin + cs
   if (denied) return denied;
   try {
     const body = await req.json();

@@ -127,6 +127,10 @@ function one(o: Obj, inherit: { connectorId: number | null; time: unknown }, def
   }
   // BPC flow (error_code_version BPC-EC-1.0): `ocpp_1_6j` holds the exact StatusNotification fields; the
   // controller's own `code` (e.g. VSECC_H1_PE_INOPERATIVE) is kept in info.
+  // Not a fault: BPC alarms / status flags (the status topic keeps them out of `faults`, but the flow also sends
+  // raised / cleared events for alarms, e.g. AC undervoltage while Mag is open, every few seconds).
+  const severity = text(o.severity);
+  if (severity && /^(alarm|status|warning|info)$/i.test(severity)) return null;
   const ocpp = obj(o.ocpp_1_6j);
   if (ocpp) {
     const ownCode = text(o.code);

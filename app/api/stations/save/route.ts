@@ -7,7 +7,7 @@ import { validateCustomerInfo } from '@/lib/customerInfo';
 import { validateChargeBoxId } from '@/lib/chargeBoxId';
 import { validateQrCodes } from '@/lib/chargerQr';
 import { validateCommissioningDate, validateWarrantyYears } from '@/lib/warranty';
-import { requireEditor, getRequestSession } from '@/lib/authorization';
+import { requireAdmin, getRequestSession } from '@/lib/authorization';
 import { audit } from '@/lib/audit';
 import { invalidateResponse } from '@/lib/apiCache';
 
@@ -44,7 +44,7 @@ function deepTrim<T>(v: T): T {
  *   - name already used by a different station (collision)
  */
 export async function POST(req: NextRequest) {
-  const denied = await requireEditor(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
   try {
     // Auth gate

@@ -311,12 +311,13 @@ function registerStationConfig(station: StationConfig): void {
       console.warn(`[fault] ${station.id}: mqttTopics.faultStatus equals ${faultTopics.faultEvent} (clashes with the fault event topic)`);
     }
   }
-  // OCPP message log of the cabinet (OCPP/<OCPPSTATION>/log) → _ocpp_tx_log (idTag column of the Fault tab).
+  // OCPP message log of the cabinet (OCPP/<OCPPSTATION>/log) → _ocpp_tx_log (idTag column of the Fault tab)
+  // + _ocpp_offline_log (tab OCPP Log). Published QoS 1 by the cabinet → subscribed QoS 1 (spec 2026-12-17).
   if (ocppStation) topics[OCPP_LOG_KEY] = ocppLogTopic(ocppStation);
   // New controller's fault topics <STATION>/fault/event + /fault/status (→ same storage as FaultStatus).
   const controllerStation = controllerStationFromHeartbeat(mqttTopics.heartbeat);
   if (controllerStation) Object.assign(topics, controllerFaultTopics(controllerStation));
-  registerStation(station.id, topics);
+  registerStation(station.id, topics, { [OCPP_LOG_KEY]: 1 });
 
   registerHeartbeatStation(station.id, {
     heartbeatFallingEdge: mongoCollections.heartbeatFallingEdge,

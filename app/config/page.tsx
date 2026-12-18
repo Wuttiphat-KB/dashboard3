@@ -17,6 +17,7 @@ import { ZerotierCopy } from '@/components/ui/CopyButton';
 import WarrantyBadge from '@/components/ui/WarrantyBadge';
 import ChargerQrCode, { QrDownloadButton } from '@/components/ui/ChargerQrCode';
 import { useSessionAccess } from '@/components/SessionProvider';
+import { validateZerotierField } from '@/lib/zerotierField';
 
 type WarrantyFilter = 'all' | 'expired' | 'active' | 'unknown';
 
@@ -96,7 +97,9 @@ function SectionHeader({ title, subtitle, icon }: { title: string; subtitle?: st
 }
 
 function ConfigPageInner() {
-  const { canEdit, loading: sessionLoading } = useSessionAccess();
+  const { canEdit, canOperate, loading: sessionLoading } = useSessionAccess();
+  // cs: may open Station Config but change only ZeroTier + ChargeBox ID (/api/stations/network); no PIN, add or delete.
+  const csOnly = canOperate && !canEdit;
   const { stations: fetchedStations, loading: stationsLoading } = useStations();
   const searchParams = useSearchParams();
   const router       = useRouter();
@@ -314,6 +317,34 @@ function ConfigPageInner() {
     setTimeout(() => { setSaved(false); goToList(); }, 1500);
   };
 
+  // cs save: only the ZeroTier field and the ChargeBox ID of an existing station.
+  const saveNetwork = async () => {
+    setSaveError(null);
+    const zerotierError = validateZerotierField(form.zerotierIp);
+    if (zerotierError) { setSaveError(zerotierError); return; }
+    const chargeBoxError = validateChargeBoxId(form.chargeBoxId);
+    if (chargeBoxError) { setSaveError(chargeBoxError); return; }
+    const patch = { zerotierIp: (form.zerotierIp ?? '').trim(), chargeBoxId: trimChargeBoxId(form.chargeBoxId) };
+    setSaving(true);
+    try {
+      const res = await fetch('/api/stations/network', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: form.id, ...patch }),
+      });
+      const body = await res.json().catch(() => ({} as { error?: string }));
+      if (!res.ok) { setSaveError(body?.error || `Save failed: HTTP ${res.status}`); return; }
+      setStations(prev => prev.map(s => s.id === form.id ? { ...s, ...patch } : s));
+      invalidateStations();
+      setSaved(true);
+      setTimeout(() => { setSaved(false); goToList(); }, 1500);
+    } catch (err) {
+      setSaveError(`Network error: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const [search, setSearch] = useState('');
   const [warrantyFilter, setWarrantyFilter] = useState<WarrantyFilter>('all');
 
@@ -361,10 +392,10 @@ function ConfigPageInner() {
   };
 
   // ── PIN gate ────────────────────────────────────────────────────────────────
-  if (sessionLoading || !canEdit) {
+  if (sessionLoading || !canOperate) {
     return <div className="card">{sessionLoading ? 'Checking access...' : 'This account has read-only access'}</div>;
   }
-  if (authState === 'checking') {
+  if (!csOnly && authState === 'checking') {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
         Checking access...
@@ -372,7 +403,7 @@ function ConfigPageInner() {
     );
   }
 
-  if (authState === 'locked') {
+  if (!csOnly && authState === 'locked') {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: '4rem' }}>
         <div className="card" style={{ width: '100%', maxWidth: 360, padding: '2rem' }}>
@@ -423,6 +454,7 @@ function ConfigPageInner() {
             <p className="section-subtitle">
               {stations.length} stations configured
               {filteredStations.length !== stations.length && ` · ${filteredStations.length} shown`}
+              {csOnly && ' · บัญชี CS แก้ได้เฉพาะ ZeroTier และ ChargeBox ID'}
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -434,12 +466,16 @@ function ConfigPageInner() {
               onChange={e => setSearch(e.target.value)}
               style={{ width: 260, fontSize: 12 }}
             />
-            <button className="btn btn-primary" onClick={() => { setForm({ ...EMPTY_STATION }); setMode('add'); }}>
-              + Add Station
-            </button>
-            <button className="btn btn-secondary btn-sm" onClick={logout} title="Lock config">
-              ◔ Lock
-            </button>
+            {!csOnly && (
+              <>
+                <button className="btn btn-primary" onClick={() => { setForm({ ...EMPTY_STATION }); setMode('add'); }}>
+                  + Add Station
+                </button>
+                <button className="btn btn-secondary btn-sm" onClick={logout} title="Lock config">
+                  ◔ Lock
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -570,8 +606,8 @@ function ConfigPageInner() {
                       telegram:         { ...EMPTY_STATION.telegram,         ...(station.telegram         || {}) },
                     });
                     setMode('edit');
-                  }}>Edit</button>
-                  {deleteConfirm === station.id ? (
+                  }}>{csOnly ? 'Edit ZeroTier / CBID' : 'Edit'}</button>
+                  {csOnly ? null : deleteConfirm === station.id ? (
                     <>
                       <button className="btn btn-danger btn-sm" onClick={() => handleDelete(station.id)}>Confirm Delete</button>
                       <button className="btn btn-secondary btn-sm" onClick={() => setDeleteConfirm(null)}>Cancel</button>
@@ -583,6 +619,62 @@ function ConfigPageInner() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ── cs: ZeroTier + ChargeBox ID only ─────────────────────────────────────
+  if (csOnly) {
+    if (mode !== 'edit' || !form.id) {
+      return <div className="card">บัญชี CS เพิ่มสถานีไม่ได้ <button className="btn btn-secondary btn-sm" onClick={goToList}>← Back</button></div>;
+    }
+    return (
+      <div>
+        <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button className="btn btn-secondary btn-sm" onClick={goToList}>← Back</button>
+          <div>
+            <h1 className="section-title" style={{ fontSize: 18 }}>Edit — {form.displayName || form.name || form.id}</h1>
+            <p className="section-subtitle">บัญชี CS แก้ได้เฉพาะ ZeroTier และ ChargeBox ID · ค่าอื่นของสถานีไม่เปลี่ยน</p>
+          </div>
+        </div>
+        <div className="card" style={{ maxWidth: 520 }}>
+          <SectionHeader icon="◧" title="Station Info" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              <span style={{ fontWeight: 600 }}>Station: </span>
+              <span style={{ fontFamily: 'var(--font-geist-mono), monospace' }}>{form.name}</span>
+              <span style={{ color: 'var(--text-muted)' }}> · id {form.id}</span>
+            </div>
+            <InputRow label="ZeroTier IP"
+              value={form.zerotierIp ?? ''} onChange={v => setForm(f => ({ ...f, zerotierIp: v }))}
+              placeholder="e.g. 10.147.20.13" mono={true}
+              hint="IP บน ZeroTier หรือ network ID 16 หลัก — เว้นว่างเพื่อลบ" />
+            <div>
+              <label className="input-label" htmlFor="cs-charge-box-id">ChargeBox ID</label>
+              <input id="cs-charge-box-id" className="input" type="text"
+                autoComplete="off" spellCheck={false}
+                placeholder="e.g. EGAT-BKK-003"
+                value={form.chargeBoxId ?? ''}
+                onChange={e => setForm(f => ({ ...f, chargeBoxId: e.target.value }))}
+                style={{ fontFamily: 'var(--font-geist-mono), monospace' }} />
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>
+                รหัส ChargeBox ID ของตู้ตามที่ตั้งไว้ใน OCPP (ไม่บังคับ · ไม่เกิน {CHARGE_BOX_ID_MAX_LENGTH} ตัวอักษร · ไม่มีช่องว่าง)
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <button className="btn btn-primary" onClick={saveNetwork} disabled={saving} style={{ opacity: saving ? 0.5 : 1 }}>
+            {saving ? 'Saving...' : '✓ Save Changes'}
+          </button>
+          <button className="btn btn-secondary" onClick={goToList}>Cancel</button>
+          {saved && <span style={{ fontSize: 12, color: 'var(--ok-text)', fontWeight: 600 }}>✓ Saved</span>}
+          {saveError && (
+            <span style={{ padding: '6px 12px', background: 'var(--error-bg)', border: '1px solid var(--error)', borderRadius: 'var(--radius-sm)', color: 'var(--error-text)', fontSize: 12, fontWeight: 600 }}>
+              ⚠ {saveError}
+            </span>
+          )}
         </div>
       </div>
     );

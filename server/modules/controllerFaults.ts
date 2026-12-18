@@ -42,7 +42,8 @@ function keepRaw(stationId: string, topic: string, kind: string, payload: unknow
 function handle(stationId: string, topic: string, payload: unknown, kind: 'event' | 'status'): void {
   const now = new Date();
   const faults = normalizeControllerFault(payload, kind, now);
-  const readable = faults.length > 0 || (kind === 'status' && payload !== null && typeof payload === 'object');
+  // An object with nothing to store (status with no faults, alarm event) is fine; only non-objects are unreadable.
+  const readable = faults.length > 0 || (payload !== null && typeof payload === 'object' && !Array.isArray(payload));
   if (!readable) {
     keepRaw(stationId, topic, kind, payload, true, now);
     const k = `${stationId}|${topic}`;
@@ -56,7 +57,7 @@ function handle(stationId: string, topic: string, payload: unknown, kind: 'event
   const send = kind === 'status'
     ? state.changes(stationId, faults, payloadTime(payload, now))
     : events.filter(stationId, faults, state.seen(stationId));
-  keepRaw(stationId, topic, kind, payload, kind === 'event' || send.length > 0, now);
+  keepRaw(stationId, topic, kind, payload, send.length > 0, now);
   for (const f of send) ingestFaultPayload(stationId, topic, f, kind === 'status' ? 'retained' : 'event');
 }
 

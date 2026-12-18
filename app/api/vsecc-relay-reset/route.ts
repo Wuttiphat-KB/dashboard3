@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMongoClient } from '@/lib/mongoClient';
 import { getRequestSession } from '@/lib/authorization';
+import { canOperate } from '@/lib/roles';
 import { loadStations } from '@/lib/stationRepository';
 import { audit } from '@/lib/audit';
 import { isRecent } from '@/lib/liveData';
@@ -12,7 +13,7 @@ import {
 } from '@/lib/vseccRelayReset';
 
 /**
- * Admin-only "Reset relay vSECC" for Vector stations (PLC tab) — edgebox spec [RELAY-RESET] / [RELAY-RESET-CENTRAL].
+ * Admin + cs "Reset relay vSECC" for Vector stations (PLC tab) — edgebox spec [RELAY-RESET] / [RELAY-RESET-CENTRAL].
  * Channel per station (lib/vseccRelayReset.ts chooseVia): the central broker when the edgebox's last heartbeat said
  * relayResetCentral:true, otherwise the Vector's broker inside the cabinet through the station's ZeroTier network.
  *
@@ -47,10 +48,10 @@ async function chargingHeads(st: any): Promise<{ heads: number[]; ageSec: number
   return { heads, ageSec: Number.isNaN(t) ? null : Math.max(0, Math.round((Date.now() - t) / 1000)) };
 }
 
-async function adminSession(req: NextRequest) {
+async function operatorSession(req: NextRequest) {
   const session = await getRequestSession(req);
   if (!session) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
-  if (session.role !== 'admin') return { error: NextResponse.json({ error: 'Admins only' }, { status: 403 }) };
+  if (!canOperate(session.role)) return { error: NextResponse.json({ error: 'Not allowed for this account' }, { status: 403 }) };
   return { session };
 }
 
@@ -63,7 +64,7 @@ async function findVectorStation(stationId: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const a = await adminSession(req);
+  const a = await operatorSession(req);
   if (a.error) return a.error;
   const stationId = new URL(req.url).searchParams.get('stationId') || '';
   if (!stationId) return NextResponse.json({ error: 'stationId is required' }, { status: 400 });
@@ -100,7 +101,7 @@ export async function GET(req: NextRequest) {
       heartbeatTopic: found.st.mqttTopics?.heartbeat || '',
       broker: target ? `${target.host}:${target.port}` : null,
       viaZeroTier: !!target?.nwid,
-      // What the server read from Config, so a missing broker can be explained on the card (admin-only route).
+      // What the server read from Config, so a missing broker can be explained on the card (admin + cs route).
       zerotierField: found.st.zerotierIp == null ? null : String(found.st.zerotierIp),
       vseccApiUrl: found.st.vseccApiUrl ? String(found.st.vseccApiUrl) : null,
       configured: cfg.ok,
@@ -115,7 +116,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const a = await adminSession(req);
+  const a = await operatorSession(req);
   if (a.error) return a.error;
   const session = a.session;
   const body = await req.json().catch(() => null) as any;

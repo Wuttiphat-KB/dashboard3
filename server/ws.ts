@@ -1,35 +1,16 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import { ENV } from './config';
 import { SESSION_COOKIE, verifyToken, type VerifiedSession } from '../lib/auth';
-import { canViewStation, type CustomerStation } from '../lib/stationAccess';
-import { getStationDb } from './mongo';
+import { isAccountRole } from '../lib/roles';
 import type { IncomingMessage } from 'http';
 
 let wss: WebSocketServer | null = null;
 const handshakes = new WeakMap<IncomingMessage, VerifiedSession>();
 const sessions = new WeakMap<WebSocket, VerifiedSession>();
-const customerLookups = new Map<string, Promise<string | null>>();
-let stationLookup = (stationId: string): Promise<CustomerStation | null> =>
-  getStationDb().collection<CustomerStation & { id: string }>('_stations').findOne({ id: stationId }, { projection: { customer: 1 } });
+// Every signed-in role (admin, cs) sees every station, so every authenticated socket gets
+// every message. (Per-customer filtering went away with the 'customer' role, 2026-12-17.)
 
-/**
- * Coalesce concurrent lookups for the same station; resolves null on errors (never send).
- * Deliberately not cached across messages: reassigning a station to another
- * customer must stop delivery to the old customer's sockets immediately.
- */
-function stationCustomer(stationId: string): Promise<string | null> {
-  const pending = customerLookups.get(stationId);
-  if (pending) return pending;
-  const check = Promise.resolve().then(async () => {
-    const station = await stationLookup(stationId);
-    return station?.customer?.name?.trim() || null;
-  }).catch(() => null).finally(() => customerLookups.delete(stationId));
-  customerLookups.set(stationId, check);
-  return check;
-}
-
-export function startWs(options: { port?: number; stationLookup?: typeof stationLookup } = {}): WebSocketServer {
-  if (options.stationLookup) stationLookup = options.stationLookup;
+export function startWs(options: { port?: number } = {}): WebSocketServer {
   wss = new WebSocketServer({
     port: options.port ?? ENV.WS_PORT,
     verifyClient: (info, done) => {
@@ -65,15 +46,8 @@ export function broadcast(type: string, stationId: string, data: unknown): void 
     const session = sessions.get(client);
     if (!session) continue;
     if (Date.now() >= session.expiresAt) { client.close(1008, 'Session expired'); continue; }
-    if (session.role === 'admin' && client.readyState === WebSocket.OPEN) {
+    if (isAccountRole(session.role) && client.readyState === WebSocket.OPEN) {
       client.send(msg);
-    } else if (session.role === 'customer' && session.customer) {
-      void stationCustomer(stationId).then(name => {
-        const allowed = !!name && canViewStation(session, { customer: { name } });
-        if (allowed && Date.now() < session.expiresAt && client.readyState === WebSocket.OPEN) {
-          client.send(msg);
-        }
-      });
     }
   }
 }
@@ -81,8 +55,7 @@ export function broadcast(type: string, stationId: string, data: unknown): void 
 /** Send full snapshot to a single client */
 export function sendTo(socket: WebSocket, payload: unknown): void {
   const session = sessions.get(socket);
-  // Unscoped snapshots must not bypass station authorization.
-  if (session?.role === 'admin' && Date.now() < session.expiresAt && socket.readyState === WebSocket.OPEN) {
+  if (session && isAccountRole(session.role) && Date.now() < session.expiresAt && socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify(payload));
   }
 }

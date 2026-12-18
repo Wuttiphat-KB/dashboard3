@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { MongoClient } from 'mongodb';
 import { getMongoClient } from '@/lib/mongoClient';
-import { getRequestSession, requireEditor, visibleStationIds } from '@/lib/authorization';
+import { getRequestSession, requireOperator, visibleStationIds } from '@/lib/authorization';
 import { cachedResponse } from '@/lib/apiCache';
 import { loadStations } from '@/lib/stationRepository';
 import { audit } from '@/lib/audit';
@@ -175,7 +175,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = await requireEditor(req);
+  const denied = await requireOperator(req);   // admin + cs
   if (denied) return denied;
   try {
     const body = await req.json().catch(() => null) as { stationId?: unknown; rule?: unknown; head?: unknown; upTo?: unknown } | null;

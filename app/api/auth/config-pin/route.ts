@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { requireEditor } from '@/lib/authorization';
+import { requireAdmin } from '@/lib/authorization';
 
 const COOKIE_NAME = 'cfg_pin';
 const COOKIE_MAX_AGE = 8 * 3600;  // 8 hours
@@ -11,7 +11,7 @@ function getPin(): string {
 
 /** GET — check if current cookie is valid */
 export async function GET(req: NextRequest) {
-  const denied = await requireEditor(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
   const pin = getPin();
   if (!pin) return NextResponse.json({ ok: true, unprotected: true });
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 
 /** POST — submit PIN, set cookie if correct */
 export async function POST(req: NextRequest) {
-  const denied = await requireEditor(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
   const expected = getPin();
   if (!expected) return NextResponse.json({ ok: true, unprotected: true });

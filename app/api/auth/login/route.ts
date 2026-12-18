@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     const expiresAt = nextDailyExpiry();
     const token = await signToken(identity, expiresAt);
     void audit(identity, 'login', { req });
-    const res = NextResponse.json({ ok: true, username: identity.username, role: identity.role, customer: identity.customer ?? null });
+    const res = NextResponse.json({ ok: true, username: identity.username, role: identity.role });
     res.cookies.set({ name: 'cfg_pin', value: '', path: '/', maxAge: 0, httpOnly: true, sameSite: 'lax' });
     res.cookies.set({
       name: SESSION_COOKIE,

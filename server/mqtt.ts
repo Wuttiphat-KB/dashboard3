@@ -24,13 +24,25 @@ const topicSubs = new Map<string, Subscription[]>();
 /** stationId → list of topics subscribed for that station (for unregister) */
 const stationTopics = new Map<string, Set<string>>();
 
+export type QoS = 0 | 1 | 2;
+/** topic → subscription QoS when it is not 0 (e.g. OCPP/<seg>/log: the cabinet publishes with QoS 1). */
+const topicQos = new Map<string, QoS>();
+
+function subscribeTopic(topic: string): void {
+  const qos = topicQos.get(topic) ?? 0;
+  client?.subscribe(topic, { qos }, (err) => {
+    if (err) console.error(`[mqtt] subscribe error ${topic}:`, err.message);
+  });
+}
+
 export function onMessage(key: string, handler: MsgHandler): void {
   const arr = handlers.get(key) || [];
   arr.push(handler);
   handlers.set(key, arr);
 }
 
-export function registerStation(stationId: string, topics: Record<string, string>): void {
+/** `qos`: per topic key, the QoS to subscribe with (default 0). */
+export function registerStation(stationId: string, topics: Record<string, string>, qos: Partial<Record<string, QoS>> = {}): void {
   let topicSet = stationTopics.get(stationId);
   if (!topicSet) { topicSet = new Set(); stationTopics.set(stationId, topicSet); }
 
@@ -45,12 +57,12 @@ export function registerStation(stationId: string, topics: Record<string, string
     topicSubs.set(topic, filtered);
     topicSet.add(topic);
 
-    // Only subscribe to the broker once per topic.
-    if (filtered.length === 1) {
-      client?.subscribe(topic, (err) => {
-        if (err) console.error(`[mqtt] subscribe error ${topic}:`, err.message);
-      });
-    }
+    const want = qos[key] ?? 0;
+    const had = topicQos.get(topic) ?? 0;
+    if (want > had) topicQos.set(topic, want);
+
+    // Only subscribe to the broker once per topic (again when a higher QoS is asked for).
+    if (filtered.length === 1 || want > had) subscribeTopic(topic);
   }
 }
 
@@ -65,6 +77,7 @@ export function unregisterStation(stationId: string): void {
     if (remaining.length === 0) {
       // No one else needs this topic — fully unsubscribe.
       topicSubs.delete(topic);
+      topicQos.delete(topic);
       client?.unsubscribe(topic);
     } else {
       // Other stations still need this topic — keep the broker subscription.
@@ -85,7 +98,7 @@ export function connectMqtt(): MqttClient {
   client.on('connect', () => {
     console.log(`[mqtt] connected → ${ENV.MQTT_URL}`);
     for (const topic of topicSubs.keys()) {
-      client!.subscribe(topic);
+      subscribeTopic(topic);
     }
   });
 

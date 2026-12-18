@@ -149,8 +149,11 @@ function ChargeStateBadge({ state, powerKw, soc }: { state: string; powerKw: num
 // Badge = PM status (completeness vs expected count). No ONLINE / OFFLINE badge:
 // an offline station (same heartbeat rule as the other overview cards) shows
 // red instead — red border and red head blocks, like the Heartbeat page.
-// A head whose last PM report is over a day old (lib/pmStatus.ts) gets a
-// yellow block and "PM ไม่ส่งข้อมูล N วัน"; the badges don't change for it.
+// A head whose last PM report is over a day old (lib/pmStatus.ts) shows
+// "PM ไม่ส่งข้อมูล N วัน" in red; its block keeps the colour of its module count
+// (green when full, 2026-12-18) and the badges don't change for it.
+// A head whose PLC isn't sending (Charging column "PLC ไม่ส่งข้อมูล" /
+// "ยังไม่เคยได้ข้อมูล PLC") gets a grey block; the count keeps its green / yellow.
 // Each head has two columns: Power Module (count, PM temp) and Charging (state
 // from the live PLC payload, kW · SOC while charging — HeadChargeState). The
 // Charging page was merged into this one (2026-12-14, design option 4).
@@ -230,12 +233,16 @@ function PowerModuleCard({ station, data }: { station: Station; data: StationDas
           const missing = Math.max(0, exp - h.pmCount);
           const isFull = missing === 0 && exp > 0;
           const stale  = isPmStale(h.timestamp);
-          const good   = isFull && !stale;
+          // Stale PM data doesn't change the block colour (green when full); only the
+          // "PM ไม่ส่งข้อมูล" line below is red (2026-12-18).
+          const good   = isFull;
+          const plc    = plcHeads.find(p => p.head === h.head);
+          // PLC not sending for this head (station reachable): grey block (2026-12-18).
+          const plcSilent = !!plc && (plc.chargeState === NO_DATA.plcStale || plc.chargeState === NO_DATA.plcNever);
           // Offline station: red block like the Heartbeat page's offline rows.
           const color  = offline ? 'var(--error)' : good ? 'var(--ok)' : 'var(--warn)';
-          const bg     = offline ? 'var(--error-bg)' : good ? 'var(--ok-bg)' : 'var(--warn-bg)';
-          const border = offline ? 'var(--error)' : good ? 'transparent' : 'var(--warn)';
-          const plc    = plcHeads.find(p => p.head === h.head);
+          const bg     = offline ? 'var(--error-bg)' : plcSilent ? 'var(--bg-elevated)' : good ? 'var(--ok-bg)' : 'var(--warn-bg)';
+          const border = offline ? 'var(--error)' : plcSilent ? 'var(--offline)' : good ? 'transparent' : 'var(--warn)';
           // 0 = no reading (lib/pmStatus.ts pmTempFromPayload)
           const tempC  = plc && plc.tempPowerModule !== 0 ? plc.tempPowerModule : null;
           const hot    = tempC !== null && tempC >= PM_TEMP_WARN_C;
@@ -285,7 +292,7 @@ function PowerModuleCard({ station, data }: { station: Station; data: StationDas
                 </div>
               )}
               {stale && (
-                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--warn-text)' }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--error-text)' }}>
                   ⚠ PM ไม่ส่งข้อมูล {pmSilentFor(h.timestamp)}
                 </div>
               )}
@@ -813,6 +820,23 @@ const METER_FILTER_LABEL: Record<Exclude<MeterFilter, 'all'>, string> = {
   normal: 'ปกติทุกหัว', stalled: 'ไม่มี session จบ > 2 วัน', anomaly: 'ค่าผิดปกติ',
 };
 
+// Power Module tab stat-card filters (user 2026-12-18 "ให้กดดูแต่ละการ์ดได้ด้วย").
+// "PLC ไม่ส่งข้อมูล" (2026-12-18): station online but its PLC payload isn't arriving —
+// e.g. the cabinet's PLC script (Pi5 PLCParameter.py) is down; same rule as the grey head block.
+type PmFilter = 'all' | 'normal' | 'pmOffline' | 'stale' | 'plcSilent' | 'stationOffline';
+const PM_FILTER_LABEL: Record<Exclude<PmFilter, 'all'>, string> = {
+  normal: 'PM ครบทุกหัว', pmOffline: 'power module ดับ (ไม่นับสถานีที่ offline / PLC ไม่ส่งข้อมูล)',
+  stale: 'PM ไม่ส่งข้อมูลเกิน 1 วัน', plcSilent: 'PLC ไม่ส่งข้อมูล (สถานียัง online)',
+  stationOffline: 'offline',
+};
+const PM_FILTER_TONE: Record<Exclude<PmFilter, 'all'>, { b: string; bg: string }> = {
+  normal:         { b: 'var(--ok)',      bg: 'var(--ok-bg)' },
+  pmOffline:      { b: 'var(--error)',   bg: 'var(--error-bg)' },
+  stale:          { b: 'var(--warn)',    bg: 'var(--warn-bg)' },
+  plcSilent:      { b: 'var(--offline)', bg: 'var(--bg-elevated)' },  // like the grey head blocks
+  stationOffline: { b: 'var(--error)',   bg: 'var(--error-bg)' },
+};
+
 // ── Page ───────────────────────────────────────────────────────────────────────
 export default function OverviewPage({ params }: { params: Promise<{ type: string }> }) {
   const { type }   = use(params);
@@ -822,6 +846,8 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
   const [expiredOnly, setExpiredOnly] = useState(false);
   // Meter tab only: every stat card is a filter (Total = all; ปกติ / ไม่มี session / ค่าผิดปกติ toggle).
   const [meterFilter, setMeterFilter] = useState<MeterFilter>('all');
+  // Power Module tab only: Normal / Offline PM / Stale / Station Offline cards toggle a filter.
+  const [pmFilter, setPmFilter] = useState<PmFilter>('all');
   const { fleet, loading: fleetLoading } = useFleet();
   const meterAnomalies = useFleetMeterAnomalies(type === 'meter');
   const findingsByStation = new Map<string, MeterFinding[]>();
@@ -832,6 +858,7 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
     }
   }
   const meterFilterOn: MeterFilter = type === 'meter' ? meterFilter : 'all';
+  const pmFilterOn: PmFilter = type === 'powermodule' ? pmFilter : 'all';
   const current = OVERVIEW_TYPES.find(t => t.id === type) ?? OVERVIEW_TYPES[0];
 
   // Build StationDashboardData from fleet API only
@@ -946,6 +973,44 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
     if (meterFilterOn === 'anomaly') return findingsByStation.has(x.station.id);
     return true;
   };
+  // Power Module: one rule per stat card, used for both its number and its filter.
+  type Row = { station: Station; data: StationDashboardData };
+  const pmExpFor = (st: Station, head: number) =>
+    head === 1 ? (st.expectedPmHead1 ?? st.expectedPmPerHead)
+               : (st.expectedPmHead2 ?? st.expectedPmPerHead);
+  const pmHeadsOf = (x: Row) => x.data.powerModuleHeads.filter(h => h.head <= (x.station.chargerHeads || 2));
+  // "Normal" = every head expected to have PMs reports at least the expected count
+  // (same as the card's FULL badge). Stale heads are counted separately.
+  const pmIsNormal = (x: Row) => pmHeadsOf(x).every(h => {
+    const exp = pmExpFor(x.station, h.head);
+    return exp > 0 && h.pmCount >= exp;
+  });
+  // Modules not delivering: all expected modules of an offline head, else the missing ones.
+  // Only real outages (user 2026-12-18 "เเค่ที่ power module ดับจริงๆ", "offline ก็ไม่ต้องนับ"):
+  // offline stations and stations whose PLC isn't sending are left out — there the count is
+  // only the last one received (on Phoenix the PM message is built from the PLC data).
+  // They have their own "Station Offline" / "PLC ไม่ส่งข้อมูล" cards.
+  const pmOfflineModules = (x: Row) => (pmStationOffline(x) || pmPlcSilent(x)) ? 0 : pmHeadsOf(x).reduce((sum, h) => {
+    const exp = pmExpFor(x.station, h.head);
+    return sum + (h.online ? Math.max(0, exp - h.pmCount) : exp);
+  }, 0);
+  const pmHasStale = (x: Row) => pmHeadsOf(x).some(h => isPmStale(h.timestamp));
+  // Same heartbeat rule as the card's red "offline" look.
+  const pmStationOffline = (x: Row) => deriveStatus(x.data) === 'offline';
+  // PLC payload not arriving while the station is reachable (an offline station reads
+  // 'Offline' instead). One payload covers both heads, so head 1 tells for the station.
+  const pmPlcSilent = (x: Row) => {
+    const st = x.data.plcData.head1.chargeState;
+    return st === NO_DATA.plcStale || st === NO_DATA.plcNever;
+  };
+  const pmMatch = (x: Row) => {
+    if (pmFilterOn === 'normal')         return pmIsNormal(x);
+    if (pmFilterOn === 'pmOffline')      return pmOfflineModules(x) > 0;
+    if (pmFilterOn === 'stale')          return pmHasStale(x);
+    if (pmFilterOn === 'plcSilent')      return pmPlcSilent(x);
+    if (pmFilterOn === 'stationOffline') return pmStationOffline(x);
+    return true;
+  };
   const stationNames = new Map(allData.map(x => [x.station.id, x.station.displayName || x.station.name || x.station.id]));
 
   // Search filter — guard against missing fields from API
@@ -960,7 +1025,10 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
           (station.location    || '').toLowerCase().includes(q)
         );
       });
-  const filtered = searched.filter(x => (!expiredOnly || isExpired(x)) && meterMatch(x));
+  const filtered = searched.filter(x => (!expiredOnly || isExpired(x)) && meterMatch(x) && pmMatch(x));
+  // PM labels may start with a Latin word ("PLC …", "offline") → a space after "สถานีที่".
+  const tabFilterLabel = meterFilterOn !== 'all' ? METER_FILTER_LABEL[meterFilterOn]
+    : pmFilterOn !== 'all' ? ` ${PM_FILTER_LABEL[pmFilterOn]}` : null;
   // The anomaly table follows the same search / filters as the cards (server order kept).
   const shownIds = new Set(filtered.map(x => x.station.id));
   const visibleFindings = type === 'meter'
@@ -1057,44 +1125,18 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
       ];
     }
     if (type === 'powermodule') {
-      const expFor = (st: Station, head: number) =>
-        head === 1 ? (st.expectedPmHead1 ?? st.expectedPmPerHead)
-                   : (st.expectedPmHead2 ?? st.expectedPmPerHead);
-
-      // A station is "normal" when EVERY head expected to have PMs is actually
-      // reporting at least the expected count. Matches the FULL/INCOMPLETE
-      // badge logic used in PowerModuleCard so the headline number and the
-      // card states can't disagree. (Stale heads are counted separately.)
-      const normalSt = allData.filter(x => {
-        const numHeads = x.station.chargerHeads || 2;
-        const heads = x.data.powerModuleHeads.filter(h => h.head <= numHeads);
-        return heads.every(h => {
-          const exp = expFor(x.station, h.head);
-          return exp > 0 && h.pmCount >= exp;
-        });
-      }).length;
-      const staleSt = allData.filter(x => {
-        const numHeads = x.station.chargerHeads || 2;
-        return x.data.powerModuleHeads.some(h => h.head <= numHeads && isPmStale(h.timestamp));
-      }).length;
-
-      const offlinePmCount = allData.reduce((total, x) => {
-        const numHeads = x.station.chargerHeads || 2;
-        return total + x.data.powerModuleHeads
-          .filter(h => h.head <= numHeads)
-          .reduce((sum, h) => {
-            const exp = expFor(x.station, h.head);
-            if (!h.online) return sum + exp;
-            return sum + Math.max(0, exp - h.pmCount);
-          }, 0);
-      }, 0);
-      // Same heartbeat rule as the card's ONLINE / OFFLINE badge.
-      const offlineSt = allData.filter(x => deriveStatus(x.data) === 'offline').length;
+      // Numbers from the same rules as the filters (pmIsNormal … above), over the whole fleet.
+      const normalSt       = allData.filter(pmIsNormal).length;
+      const staleSt        = allData.filter(pmHasStale).length;
+      const offlinePmCount = allData.reduce((total, x) => total + pmOfflineModules(x), 0);
+      const offlineSt      = allData.filter(pmStationOffline).length;
+      const plcSilentSt    = allData.filter(pmPlcSilent).length;
       return [
-        { label: 'Normal Stations',      value: `${normalSt}/${allData.length}`, color: ratioColor(normalSt, allData.length) },
-        { label: 'Offline Power Module', value: offlinePmCount,                  color: offlinePmCount > 0 ? 'var(--error-text)' : 'var(--text-muted)' },
-        { label: 'Stale PM Data',        value: staleSt,                         color: staleSt > 0 ? 'var(--warn-text)' : 'var(--text-muted)' },
-        { label: 'Station Offline',      value: offlineSt,                       color: offlineSt > 0 ? 'var(--error-text)' : 'var(--text-muted)' },
+        { label: 'Normal Stations',      value: `${normalSt}/${allData.length}`, color: ratioColor(normalSt, allData.length),                      pmFilter: 'normal' as const },
+        { label: 'Offline Power Module', value: offlinePmCount,                  color: offlinePmCount > 0 ? 'var(--error-text)' : 'var(--text-muted)', pmFilter: 'pmOffline' as const },
+        { label: 'Stale PM Data',        value: staleSt,                         color: staleSt > 0 ? 'var(--warn-text)' : 'var(--text-muted)',        pmFilter: 'stale' as const },
+        { label: 'PLC ไม่ส่งข้อมูล',        value: plcSilentSt,                     color: plcSilentSt > 0 ? 'var(--warn-text)' : 'var(--text-muted)',    pmFilter: 'plcSilent' as const },
+        { label: 'Station Offline',      value: offlineSt,                       color: offlineSt > 0 ? 'var(--error-text)' : 'var(--text-muted)',     pmFilter: 'stationOffline' as const },
       ];
     }
     if (type === 'meter') {
@@ -1230,7 +1272,7 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
         ))}
       </div>
 
-      {/* Stats — "หมดประกันแล้ว" (every tab) and every Meter-tab card filter the cards below */}
+      {/* Stats — "หมดประกันแล้ว" (every tab) and every Meter- / Power Module-tab card filter the cards below */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
         {stats.map(s => {
           const body = (
@@ -1239,6 +1281,30 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
               <div className="stat-label">{s.label}</div>
             </>
           );
+          // Power Module tab: click = show only those stations, click again = all. One card at a
+          // time, "หมดประกันแล้ว" included (user 2026-12-18 "การ์ด filter ได้ทีละอันพอ").
+          if ('pmFilter' in s && s.pmFilter) {
+            const f = s.pmFilter;
+            const on = pmFilter === f;
+            const tone = PM_FILTER_TONE[f];
+            return (
+              <button
+                key={s.label}
+                type="button"
+                className="card"
+                aria-pressed={on}
+                onClick={() => { setPmFilter(v => (v === f ? 'all' : f)); setExpiredOnly(false); }}
+                title={on ? 'แสดงทุกสถานี' : `แสดงเฉพาะสถานีที่ ${PM_FILTER_LABEL[f]}`}
+                style={{
+                  padding: '0.875rem', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer',
+                  borderColor: on ? tone.b : undefined,
+                  background: on ? tone.bg : undefined,
+                }}
+              >
+                {body}
+              </button>
+            );
+          }
           if (!('filter' in s) || !s.filter) {
             return <div key={s.label} className="card" style={{ padding: '0.875rem' }}>{body}</div>;
           }
@@ -1295,7 +1361,8 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
           type="button"
           className="card"
           aria-pressed={expiredOnly}
-          onClick={() => setExpiredOnly(v => !v)}
+          // Clears the Power Module card filter: one filter card at a time there.
+          onClick={() => { setPmFilter('all'); setExpiredOnly(v => !v); }}
           title={expiredOnly ? 'แสดงทุกสถานี' : 'แสดงเฉพาะสถานีที่หมดประกันแล้ว'}
           style={{
             padding: '0.875rem', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer',
@@ -1322,10 +1389,10 @@ export default function OverviewPage({ params }: { params: Promise<{ type: strin
       {sorted.length === 0 && !fleetLoading && (
         <div className="card" style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
           {search.trim()
-            ? `No stations match "${search}"${expiredOnly ? ' (หมดประกันแล้ว)' : ''}${meterFilterOn !== 'all' ? ` (${METER_FILTER_LABEL[meterFilterOn]})` : ''}`
-            : expiredOnly && meterFilterOn !== 'all' ? `ไม่มีสถานีที่หมดประกันแล้วและ${METER_FILTER_LABEL[meterFilterOn]}`
+            ? `No stations match "${search}"${expiredOnly ? ' (หมดประกันแล้ว)' : ''}${tabFilterLabel ? ` (${tabFilterLabel.trim()})` : ''}`
+            : expiredOnly && tabFilterLabel ? `ไม่มีสถานีที่หมดประกันแล้วและ${tabFilterLabel}`
             : expiredOnly ? 'ไม่มีสถานีที่หมดประกันแล้ว'
-            : meterFilterOn !== 'all' ? `ไม่มีสถานีที่${METER_FILTER_LABEL[meterFilterOn]}`
+            : tabFilterLabel ? `ไม่มีสถานีที่${tabFilterLabel}`
             : 'No stations configured. Add one in Config.'}
         </div>
       )}

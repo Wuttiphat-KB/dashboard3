@@ -1,7 +1,7 @@
 /**
  * Dashboard user accounts — MongoDB `Station._users` (server-side only).
  *
- *   { username, passwordHash, role: 'admin'|'customer', customer?, displayName?,
+ *   { username, passwordHash, role: 'admin'|'cs', displayName?,
  *     disabled, createdAt, updatedAt, createdBy, lastLoginAt }
  *
  * Passwords are hashed with scrypt (node:crypto). The .env AUTH_USERNAME
@@ -24,7 +24,6 @@ const USERNAME_RE = /^[A-Za-z0-9._@-]{3,64}$/;
 export interface UserRecord {
   username: string;
   role: AccountRole;
-  customer?: string;
   displayName?: string;
   disabled?: boolean;
   createdAt?: Date;
@@ -84,11 +83,10 @@ export async function authenticate(usernameRaw: string, password: string): Promi
     return null;
   }
   if (doc.disabled || !(await verifyPassword(password, doc.passwordHash))) return null;
-  if (!ACCOUNT_ROLES.includes(doc.role)) return null;
+  if (!ACCOUNT_ROLES.includes(doc.role)) return null;   // e.g. a leftover 'customer' account
 
   c.updateOne({ username }, { $set: { lastLoginAt: new Date() } }).catch(() => {});
-  const cust = doc.role === 'customer' ? String(doc.customer || '').trim() : '';
-  return { username, role: doc.role, ...(cust ? { customer: cust } : {}) };
+  return { username, role: doc.role };
 }
 
 // ── Session re-validation (cached) ───────────────────────────────────────
@@ -111,21 +109,17 @@ export async function getUserRecord(usernameRaw: string): Promise<UserRecord | n
 }
 
 /** Is a token's identity still valid against the user store? */
-export async function sessionStillValid(s: { username: string; role: AccountRole; customer?: string }): Promise<boolean> {
+export async function sessionStillValid(s: { username: string; role: AccountRole }): Promise<boolean> {
   if (isEnvAdmin(s.username)) return s.role === 'admin';
   const rec = await getUserRecord(s.username);
-  if (!rec || rec.disabled || rec.role !== s.role) return false;
-  if (rec.role === 'customer' && String(rec.customer || '').trim() !== (s.customer || '')) return false;
-  return true;
+  return !!rec && !rec.disabled && rec.role === s.role;
 }
 
 // ── CRUD (admin API) ─────────────────────────────────────────────────────
-function validateFields(input: { role?: unknown; customer?: unknown; password?: unknown }, creating: boolean) {
+function validateFields(input: { role?: unknown; password?: unknown }, creating: boolean) {
   if (creating || input.role !== undefined) {
     if (!ACCOUNT_ROLES.includes(input.role as AccountRole)) throw new UserError(`role must be one of: ${ACCOUNT_ROLES.join(', ')}`);
   }
-  // customer is optional for role "customer": without it the account signs in
-  // but sees no stations until an admin assigns a customer (see stationAccess).
   if (creating || input.password !== undefined) {
     const pw = String(input.password ?? '');
     if (pw.length < MIN_PASSWORD_LENGTH) throw new UserError(`password must be at least ${MIN_PASSWORD_LENGTH} characters`);
@@ -146,7 +140,6 @@ export async function createUser(input: any, createdBy: string): Promise<UserRec
     username,
     passwordHash: await hashPassword(String(input.password)),
     role: input.role as AccountRole,
-    ...(input.role === 'customer' && String(input.customer ?? '').trim() ? { customer: String(input.customer).trim() } : {}),
     displayName: String(input.displayName ?? '').trim().slice(0, 100) || undefined,
     disabled: !!input.disabled,
     createdAt: now, updatedAt: now, createdBy,
@@ -169,18 +162,15 @@ export async function updateUser(usernameRaw: string, input: any): Promise<{ bef
   if (!before) throw new UserError('User not found', 404);
 
   const role = input.role !== undefined ? input.role : before.role;
-  const customer = input.customer !== undefined ? input.customer : before.customer;
-  validateFields({ role, customer, password: input.password }, false);
+  validateFields({ role, password: input.password }, false);
 
   const $set: any = { updatedAt: new Date(), role };
-  const $unset: any = {};
-  const cust = role === 'customer' ? String(customer ?? '').trim() : '';
-  if (cust) $set.customer = cust; else $unset.customer = '';
+  const $unset: any = { customer: '' };   // leftover from the removed 'customer' role
   if (input.displayName !== undefined) $set.displayName = String(input.displayName).trim().slice(0, 100);
   if (input.disabled !== undefined) $set.disabled = !!input.disabled;
   if (input.password !== undefined) $set.passwordHash = await hashPassword(String(input.password));
 
-  await c.updateOne({ username }, { $set, ...(Object.keys($unset).length ? { $unset } : {}) });
+  await c.updateOne({ username }, { $set, $unset });
   invalidateUserCache(username);
   const after: any = await c.findOne({ username }, { projection: { passwordHash: 0, _id: 0 } });
   return { before, after };

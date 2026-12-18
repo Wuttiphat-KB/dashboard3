@@ -270,7 +270,7 @@ function MeterGauge({ valueWh, label, led, stalled, timestamp, flag }: {
 }
 
 export default function MeterPanel({ history, meterLive, stationId, chargerHeads = 2, anomalies, anomaliesError }: Props) {
-  const { canEdit } = useSessionAccess();
+  const { canOperate } = useSessionAccess();   // admin + cs may acknowledge
   const [rowLimit, setRowLimit] = useState<number>(10);
   const latest = history[history.length - 1];
   const oldest = history[0];
@@ -322,7 +322,7 @@ export default function MeterPanel({ history, meterLive, stationId, chargerHeads
         <div style={{ fontSize: 11, color: 'var(--error-text)' }}>ตรวจค่า meter ผิดปกติไม่ได้: {anomaliesError}</div>
       )}
       {findings.map(f => (
-        <FindingCard key={`${f.rule}|${f.head ?? ''}`} f={f} canEdit={canEdit} />
+        <FindingCard key={`${f.rule}|${f.head ?? ''}`} f={f} canEdit={canOperate} />
       ))}
 
       {/* Meter gauges */}
