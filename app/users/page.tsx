@@ -396,7 +396,7 @@ export default function UsersPage() {
                 <input className="input" required autoFocus value={form.username} autoComplete="off"
                   onChange={e => setForm({ ...form, username: e.target.value })} placeholder="e.g. pt.operator"
                   style={{ fontFamily: 'monospace' }} />
-                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>3–64 characters: letters, digits, . _ @ - (stored lowercase)</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>3–64 characters: letters, digits, spaces, . _ @ - (stored lowercase)</div>
               </div>
             )}
 

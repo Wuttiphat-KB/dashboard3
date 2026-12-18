@@ -19,7 +19,8 @@ const STATION_DB = 'Station';
 const COLLECTION = '_users';
 const USER_CACHE_MS = 30_000;
 export const MIN_PASSWORD_LENGTH = 8;
-const USERNAME_RE = /^[A-Za-z0-9._@-]{3,64}$/;
+// Words of letters/digits/. _ @ - separated by single spaces, 3–64 chars total.
+const USERNAME_RE = /^(?=.{3,64}$)[A-Za-z0-9._@-]+( [A-Za-z0-9._@-]+)*$/;
 
 export interface UserRecord {
   username: string;
@@ -48,7 +49,7 @@ async function col() {
 }
 
 export function normaliseUsername(u: unknown): string {
-  return String(u ?? '').trim().toLowerCase();
+  return String(u ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 // ── Password hashing ─────────────────────────────────────────────────────
@@ -132,7 +133,7 @@ export async function listUsers(): Promise<UserRecord[]> {
 
 export async function createUser(input: any, createdBy: string): Promise<UserRecord> {
   const username = normaliseUsername(input?.username);
-  if (!USERNAME_RE.test(username)) throw new UserError('username must be 3–64 characters: letters, digits, . _ @ -');
+  if (!USERNAME_RE.test(username)) throw new UserError('username must be 3–64 characters: letters, digits, spaces, . _ @ -');
   if (isEnvAdmin(username)) throw new UserError('This username is reserved for the built-in admin');
   validateFields(input, true);
   const now = new Date();
