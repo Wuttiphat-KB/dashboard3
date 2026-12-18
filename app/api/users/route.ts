@@ -9,8 +9,8 @@ import { audit } from '@/lib/audit';
 
 /**
  * GET  /api/users  → { users, builtInAdmin, customers, minPasswordLength }
- * POST /api/users  { username, password, role, customer?, displayName?, disabled? }
- * Admin only.
+ * POST /api/users  { username, password, role: 'admin'|'cs', displayName?, disabled? }
+ * Admin only. `customers` = customer names used in Station Config (not tied to users any more).
  */
 export async function GET(req: NextRequest) {
   const session = await getRequestSession(req);
@@ -28,7 +28,6 @@ export async function GET(req: NextRequest) {
     const customers = [...names].sort((a, b) => a.localeCompare(b)).map(name => ({
       name,
       stationCount: counts.get(name) || 0,
-      userCount: users.filter(u => u.role === 'customer' && u.customer === name).length,
       registered: reg.has(name),
       createdAt: reg.get(name)?.createdAt,
       createdBy: reg.get(name)?.createdBy,
@@ -52,7 +51,7 @@ export async function POST(req: NextRequest) {
     const user = await createUser(body, session.username);
     void audit(session, 'user_create', {
       req, target: user.username,
-      details: { role: user.role, customer: user.customer, disabled: !!user.disabled },
+      details: { role: user.role, disabled: !!user.disabled },
     });
     return NextResponse.json({ ok: true, user });
   } catch (err: any) {

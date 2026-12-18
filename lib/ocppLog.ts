@@ -2,7 +2,8 @@
  * OCPP 1.6J message log of a cabinet — MQTT `OCPP/<OCPPSTATION>/log` (cabinet code `helpf/ocpp_log_mqtt.py`,
  * `[OCPP-LOG-MQTT]`; spec "log OCPP บน MQTT สำหรับทีม dashboard", 2026-12-15).
  *
- * The cabinet publishes every OCPP message it exchanges with the CSMS, one JSON per MQTT message, QoS 0,
+ * The cabinet publishes every OCPP message it exchanges with the CSMS, one JSON per MQTT message, QoS 1
+ * (spec 2026-12-17; QoS 0 before — the backend subscribes with QoS 1),
  * NOT retained: what arrives while the backend is down is lost, so the dashboard keeps what it needs itself.
  *
  *   payload  { timestamp: "2026-12-15T10:20:00.500+07:00", station, level, direction: "send" | "receive" | null,
@@ -16,7 +17,8 @@
  *                       RemoteStopTransaction (call, answer or error) — who charged, which transaction, kWh, why it stopped.
  *   `_ocpp_log_status`  1 doc per station: first / last log message seen (any action), so the page knows since when
  *                       a station is covered.
- * Heartbeat, MeterValues, StatusNotification … are not stored.
+ * Heartbeat, MeterValues, StatusNotification … are not stored. `event` messages sent while the cabinet is cut off
+ * from the CSMS (offlineStart … offlineEnd) → `_ocpp_offline_log`, see lib/ocppOffline.ts.
  *
  * Pure functions (no Mongo): used by the backend, /api/faults/[id] and tests/ocppLog.test.ts.
  */

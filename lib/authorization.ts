@@ -5,11 +5,12 @@ import type { MongoClient } from 'mongodb';
 import { loadStations } from './stationRepository';
 import { canViewStation } from './stationAccess';
 import { sessionStillValid } from './users';
+import { canOperate, isAccountRole } from './roles';
 
 /**
  * Verified session for an API request. Besides the signature/expiry check the
  * user record is re-read (cached 30 s), so disabling a user, changing their
- * role or customer, or deleting them logs them out of every API within ~30 s.
+ * role, or deleting them logs them out of every API within ~30 s.
  */
 export async function getRequestSession(req: NextRequest): Promise<VerifiedSession | null> {
   const session = await verifyToken(req.cookies.get(SESSION_COOKIE)?.value);
@@ -22,9 +23,13 @@ export async function getRequestSession(req: NextRequest): Promise<VerifiedSessi
   }
 }
 
-/** null means unrestricted; an empty list must still restrict queries. */
+/**
+ * null means unrestricted; an empty list must still restrict queries.
+ * admin and cs see every station (customer scoping was removed 2026-12-17);
+ * anything else falls through to canViewStation, which allows nothing.
+ */
 export async function visibleStationIds(session: VerifiedSession, client: MongoClient): Promise<string[] | null> {
-  if (session.role === 'admin') return null;
+  if (isAccountRole(session.role)) return null;
   return (await loadStations(client)).filter(station => canViewStation(session, station)).map(station => station.id);
 }
 
@@ -32,9 +37,18 @@ export async function visibleStationIds(session: VerifiedSession, client: MongoC
 export async function requireAdmin(req: NextRequest): Promise<NextResponse | null> {
   const session = await getRequestSession(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (session.role !== 'admin') return NextResponse.json({ error: 'This account has read-only access' }, { status: 403 });
+  if (session.role !== 'admin') return NextResponse.json({ error: 'Admins only' }, { status: 403 });
   return null;
 }
 
-/** @deprecated use requireAdmin */
-export const requireEditor = requireAdmin;
+/**
+ * Gate for on-site action buttons (admin + cs): acknowledge alerts / meter findings,
+ * ZeroTier connect, Vector relay reset. The proxy lets cs through only for the routes
+ * in lib/roles OPERATOR_APIS, so a new operator route must be added there too.
+ */
+export async function requireOperator(req: NextRequest): Promise<NextResponse | null> {
+  const session = await getRequestSession(req);
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!canOperate(session.role)) return NextResponse.json({ error: 'Not allowed for this account' }, { status: 403 });
+  return null;
+}

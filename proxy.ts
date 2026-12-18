@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifyToken, SESSION_COOKIE } from './lib/auth';
+import { canOperate, isOperatorApi, isOperatorPage } from './lib/roles';
 
 /**
  * Site-wide auth gate.
@@ -8,8 +9,9 @@ import { verifyToken, SESSION_COOKIE } from './lib/auth';
  *   - For unauthenticated /api/* calls → 401 JSON.
  *   - For unauthenticated page navigations → redirect to /login with ?from=.
  *
- * Verifies signed sessions and blocks customer access to admin pages / mutations; endpoints also enforce
- * permissions independently before changing data.
+ * Verifies signed sessions. Non-admin roles (cs) cannot open admin pages or admin APIs, and may
+ * only call the write APIs listed in lib/roles OPERATOR_APIS (on-site actions). Endpoints also
+ * enforce permissions independently before changing data.
  */
 const ADMIN_PAGES = ['/config', '/settings', '/users', '/audit'];
 const ADMIN_APIS  = ['/api/users', '/api/customers', '/api/audit', '/api/health'];
@@ -30,14 +32,16 @@ export async function proxy(req: NextRequest) {
   if (session) {
     if (session.role !== 'admin') {
       // Admin-only pages (each API also checks the role itself).
-      if (ADMIN_PAGES.some(path => pathname === path || pathname.startsWith(path + '/'))) {
+      if (ADMIN_PAGES.some(path => pathname === path || pathname.startsWith(path + '/'))
+          && !(canOperate(session.role) && isOperatorPage(pathname))) {   // cs: /config (ZeroTier + CBID only)
         return NextResponse.redirect(new URL('/', req.url));
       }
       if (ADMIN_APIS.some(path => pathname === path || pathname.startsWith(path + '/'))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
-      if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-        return NextResponse.json({ error: 'This account has read-only access' }, { status: 403 });
+      if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+          && !(canOperate(session.role) && isOperatorApi(pathname, req.method))) {
+        return NextResponse.json({ error: 'Admins only' }, { status: 403 });
       }
     }
     return NextResponse.next();

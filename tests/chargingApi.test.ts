@@ -92,7 +92,7 @@ test('summarizeStations counts cabinets, not heads; stationKw counts charging he
   assert.deepEqual(summarizeStations([]), { stations: 0, charging: 0, available: 0, fault: 0, noData: 0 });
 });
 
-test('/api/charging: live heads from the PLC payload, Offline/Unknown when not live, customer scope', async () => {
+test('/api/charging: live heads from the PLC payload, Offline/Unknown when not live, cs sees every station', async () => {
   process.env.MONGO_URI = 'mongodb://localhost:27017/charging-test';
   const now = Date.now();
   const ago = (ms: number) => new Date(now - ms);
@@ -100,7 +100,7 @@ test('/api/charging: live heads from the PLC payload, Offline/Unknown when not l
     ['heartbeat', 'heartbeatPi5', 'router'].map(device => ({ stationId, device, lastSeen }));
   const offlineSince = ago(3 * 3_600_000);
   const data = new Map<string, Doc[]>([
-    ['Station._users', [{ username: 'pt.user', role: 'customer', customer: 'PT' }]],
+    ['Station._users', [{ username: 'cs.user', role: 'cs' }]],
     ['Station._stations', [
       { id: 'LIVE', name: 'LIVE', displayName: 'Live 1', chargerHeads: 2, zerotierIp: '10.147.20.13', commissioningDate: '2023-06-15', warrantyYears: 3, customer: { name: 'PT' } },
       { id: 'OFF', name: 'OFF', chargerHeads: 2, customer: { name: 'PT' } },
@@ -139,10 +139,10 @@ test('/api/charging: live heads from the PLC payload, Offline/Unknown when not l
     const { GET } = await import('../app/api/charging/route');
     const { invalidateStationsCache } = await import('../lib/stationsCache');
     invalidateStationsCache();
-    const token = async (role: 'admin' | 'customer') => role === 'admin'
+    const token = async (role: 'admin' | 'cs') => role === 'admin'
       ? signToken({ username: getExpectedCredentials().username, role: 'admin' as const })
-      : signToken({ username: 'pt.user', role: 'customer' as const, customer: 'PT' });
-    const get = async (role: 'admin' | 'customer') => {
+      : signToken({ username: 'cs.user', role: 'cs' as const });
+    const get = async (role: 'admin' | 'cs') => {
       const res = await GET(new NextRequest('http://localhost/api/charging', {
         headers: { Cookie: `${SESSION_COOKIE}=${await token(role)}` },
       }));
@@ -176,10 +176,9 @@ test('/api/charging: live heads from the PLC payload, Offline/Unknown when not l
     assert.equal(row('SINGLE').heads.length, 1);
     assert.equal(row('SINGLE').status, 'online');  // no Pi5 → OCPP + router only
 
-    // Customer accounts only see their own stations.
-    assert.deepEqual((await get('customer')).map((r: { station: { id: string } }) => r.station.id).sort(), ['LIVE', 'OFF']);
-    // …and they get the IP of their own stations, same as /api/fleet.
-    assert.equal((await get('customer')).find((r: { station: { id: string } }) => r.station.id === 'LIVE').station.zerotierIp, '10.147.20.13');
+    // CS accounts see every station (customer scoping was removed), with the same fields as admin.
+    assert.deepEqual((await get('cs')).map((r: { station: { id: string } }) => r.station.id).sort(), ['LIVE', 'OFF', 'SINGLE', 'STALE']);
+    assert.equal((await get('cs')).find((r: { station: { id: string } }) => r.station.id === 'LIVE').station.zerotierIp, '10.147.20.13');
     assert.equal((await GET(new NextRequest('http://localhost/api/charging'))).status, 401);
   } finally {
     globals.__mongoClient = previousClient;

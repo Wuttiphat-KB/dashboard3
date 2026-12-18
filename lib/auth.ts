@@ -1,7 +1,7 @@
 /**
  * Lightweight session auth — HMAC-signed cookie, no server state.
  *
- * Cookie value: v2.<base64url JSON {u: username, r: role, c: customer, e: expiresAtMs}>.<hmacSha256>
+ * Cookie value: v2.<base64url JSON {u: username, r: role, e: expiresAtMs}>.<hmacSha256>
  * Users live in MongoDB (lib/users.ts); AUTH_USERNAME/AUTH_PASSWORD is a built-in admin.
  *
  * Validation happens entirely from env vars + the cookie itself, so it works
@@ -15,18 +15,14 @@
 
 export const SESSION_COOKIE = 'auth_session';
 
-/**
- * admin    — everything: all stations, config, settings, users, audit log, vSECC logs.
- * customer — read-only, limited to stations whose customer.name equals the user's customer;
- *            can view dashboards/alerts/statistics and export energy reports.
- */
-export type AccountRole = 'admin' | 'customer';
-export const ACCOUNT_ROLES: AccountRole[] = ['admin', 'customer'];
+// Roles (admin | cs) and what each may do: lib/roles.ts
+import { ACCOUNT_ROLES, type AccountRole } from './roles';
+export { ACCOUNT_ROLES };
+export type { AccountRole };
 
 export interface SessionIdentity {
   username: string;
   role: AccountRole;
-  customer?: string;      // required for role 'customer'
 }
 
 /** The .env.local AUTH_USERNAME account is a built-in admin that always works (bootstrap / recovery). */
@@ -128,7 +124,7 @@ async function hmacHex(message: string, secret: string): Promise<string> {
 // ── Token sign / verify ───────────────────────────────────────────────
 //
 // Cookie value: "v2.<base64url(JSON{u,r,c,e})>.<hmacHex>"
-// Role + customer travel inside the signed token so the Edge proxy can gate
+// The role travels inside the signed token so the Edge proxy can gate
 // pages without a DB call; API routes additionally re-check the user record
 // (lib/authorization.getRequestSession) so disabling a user takes effect at once.
 
@@ -148,7 +144,7 @@ function base64UrlToUtf8(s: string): string {
 
 export async function signToken(identity: SessionIdentity, expiresAt = nextDailyExpiry()): Promise<string> {
   const payload = utf8ToBase64Url(JSON.stringify({
-    u: identity.username, r: identity.role, c: identity.customer || undefined, e: expiresAt,
+    u: identity.username, r: identity.role, e: expiresAt,
   }));
   const sig = await hmacHex(`v2.${payload}`, getSecret());
   return `v2.${payload}.${sig}`;
@@ -158,7 +154,6 @@ export interface VerifiedSession {
   username:  string;
   expiresAt: number;
   role: AccountRole;
-  customer?: string;
 }
 
 export async function verifyToken(token: string | undefined | null): Promise<VerifiedSession | null> {
@@ -178,10 +173,9 @@ export async function verifyToken(token: string | undefined | null): Promise<Ver
     const username = typeof d?.u === 'string' ? d.u : '';
     const role = d?.r as AccountRole;
     const expiresAt = Number(d?.e);
-    const customer = typeof d?.c === 'string' && d.c.trim() ? d.c.trim() : undefined;
     if (!username || !ACCOUNT_ROLES.includes(role)) return null;
     if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) return null;
-    return { username, expiresAt, role, ...(customer ? { customer } : {}) };
+    return { username, expiresAt, role };
   } catch {
     return null;
   }

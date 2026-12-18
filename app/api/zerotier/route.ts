@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMongoClient } from '@/lib/mongoClient';
-import { getRequestSession, requireEditor, visibleStationIds } from '@/lib/authorization';
+import { getRequestSession, requireOperator, visibleStationIds } from '@/lib/authorization';
 import { loadStations } from '@/lib/stationRepository';
 import { audit } from '@/lib/audit';
 import {
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = await requireEditor(req);
+  const denied = await requireOperator(req);   // admin + cs
   if (denied) return denied;
   const body = await req.json().catch(() => null) as { stationId?: unknown } | null;
   const stationId = typeof body?.stationId === 'string' ? body.stationId.trim() : '';

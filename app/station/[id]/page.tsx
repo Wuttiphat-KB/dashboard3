@@ -11,6 +11,7 @@ import FanRPMPanel      from '@/components/FanRPMPanel';
 import MqttScriptPanel  from '@/components/MqttScriptPanel';
 import PlcPanel         from '@/components/PlcPanel';
 import VseccSessionLogPanel from '@/components/VseccSessionLogPanel';
+import OcppLogPanel from '@/components/OcppLogPanel';
 import VectorRelayCard  from '@/components/VectorRelayCard';
 import FaultPanel, { FaultBanner } from '@/components/FaultPanel';
 import { useStationFaults, type FaultRange } from '@/lib/hooks/useFaults';
@@ -36,15 +37,19 @@ const TABS = [
 const VECTOR_TABS = [
   { id: 'vsecclog',    label: '☰  Manager Log'    },
 ];
+// The cabinet's OCPP/<seg>/log (components/OcppLogPanel.tsx): for now the periods it was cut off from the CSMS.
+const OCPP_TABS = [
+  { id: 'ocpplog',     label: '⇄  OCPP Log'       },
+];
 
 export default function StationPage({ params }: { params: Promise<{ id: string }> }) {
-  const { canEdit, isAdmin } = useSessionAccess();
+  const { canEdit, canOperate } = useSessionAccess();
   const { id }      = use(params);
   const searchParams = useSearchParams();
   // ?tab=<id> opens that tab (the Meter overview's anomaly table links with ?tab=meter).
   const [tab, setTab] = useState(() => {
     const t = searchParams.get('tab');
-    return t && [...TABS, ...VECTOR_TABS].some(x => x.id === t) ? t : 'fault';
+    return t && [...TABS, ...VECTOR_TABS, ...OCPP_TABS].some(x => x.id === t) ? t : 'fault';
   });
 
   const { stations, loading: stationsLoading } = useStations();
@@ -137,7 +142,7 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
                 }}>
                   {station.zerotierIp}
                 </span>
-              ) : canEdit ? (
+              ) : canOperate ? (
                 <Link href={`/config?edit=${station.id}`} style={{ fontSize: 11, color: 'var(--text-muted)', textDecoration: 'none' }}>
                   not set — add in Config
                 </Link>
@@ -156,7 +161,7 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
                   </span>
                   <CopyButton value={station.chargeBoxId} title={`Copy ChargeBox ID — ${station.chargeBoxId}`} size={20} />
                 </>
-              ) : canEdit ? (
+              ) : canOperate ? (
                 <Link href={`/config?edit=${station.id}`} style={{ fontSize: 11, color: 'var(--text-muted)', textDecoration: 'none' }}>
                   not set — add in Config
                 </Link>
@@ -267,7 +272,7 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
 
       {/* Tabs */}
       <div className="tabs">
-        {[...TABS, ...(station.controllerType === 'vector' ? VECTOR_TABS : [])].map(t => (
+        {[...TABS, ...(station.controllerType === 'vector' ? VECTOR_TABS : []), ...OCPP_TABS].map(t => (
           <button key={t.id} className={`tab ${tab === t.id ? 'tab-active' : ''}`} onClick={() => setTab(t.id)}>
             {t.label}
             {t.id === 'meter' && meterWorst && (
@@ -286,7 +291,7 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
         {tab === 'fault'       && <FaultPanel stationId={station.id} data={faults.data} loading={faults.loading} error={faults.error} range={faultRange} onRangeChange={setFaultRange}
           refreshing={faults.refreshing} updatedAt={faults.updatedAt} onRefresh={faults.refresh} />}
         {/* The other tabs need /api/dashboard */}
-        {tab !== 'fault' && tab !== 'vsecclog' && !data && (
+        {tab !== 'fault' && tab !== 'vsecclog' && tab !== 'ocpplog' && !data && (
           <div className="card" style={{ textAlign: 'center', padding: '3rem', color: dashLoading ? 'var(--text-muted)' : 'var(--error-text)' }}>
             {dashLoading ? 'Loading station data...' : 'โหลดข้อมูลสถานีไม่ได้ (จะลองใหม่อัตโนมัติ)'}
           </div>
@@ -299,9 +304,11 @@ export default function StationPage({ params }: { params: Promise<{ id: string }
         {tab === 'scripts'     && data && <MqttScriptPanel   scripts={data.scripts}        stationId={station.id} />}
         {/* Manager Log = vSECC Session Log from Mongo (_logvector_*), no ZeroTier. Old ZeroTier panel: components/VseccLogPanel.tsx (unused). */}
         {tab === 'vsecclog'    && station.controllerType === 'vector' && <VseccSessionLogPanel stationId={station.id} />}
-        {/* Vector only, admins only: Reset relay → MQTT OCPP/<OCPPSTATION>/RelayResetVSECC.
+        {/* OCPP Log = OCPP/<seg>/log of the cabinet from Mongo (_ocpp_offline_log): periods cut off from the CSMS. */}
+        {tab === 'ocpplog'     && <OcppLogPanel stationId={station.id} />}
+        {/* Vector only, admin + cs: Reset relay → MQTT OCPP/<OCPPSTATION>/RelayResetVSECC.
             (Reboot controller via vSECC API = components/VectorRebootCard.tsx, parked 2026-12-14.) */}
-        {tab === 'plc' && isAdmin && station.controllerType === 'vector' && (
+        {tab === 'plc' && canOperate && station.controllerType === 'vector' && (
           <VectorRelayCard stationId={station.id}
             heads={[data?.plcData?.head1, data?.plcData?.head2].slice(0, station.chargerHeads || 2)
               .map(h => ({ state: h?.chargeState ?? '', powerKw: h?.powerKw ?? 0 }))} />

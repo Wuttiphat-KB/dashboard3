@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMongoClient } from '@/lib/mongoClient';
-import { requireEditor } from '@/lib/authorization';
+import { requireAdmin } from '@/lib/authorization';
 
 /**
  * GET /api/health
@@ -8,7 +8,7 @@ import { requireEditor } from '@/lib/authorization';
  * Use this to isolate "is Mongo OK?" from the much heavier /api/fleet query.
  */
 export async function GET(req: NextRequest) {
-  const denied = await requireEditor(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
   const t0 = Date.now();
   try {

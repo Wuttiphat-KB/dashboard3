@@ -1,13 +1,16 @@
 /**
  * OCPP message log of the cabinet — MQTT → MongoDB (DB "Station").
  *
- *   OCPP/<OCPPSTATION>/log   every OCPP 1.6J message cabinet ↔ CSMS, QoS 0, not retained
- *     → _ocpp_tx_log      only Authorize / Start- / StopTransaction / RemoteStart- / RemoteStopTransaction
- *                         (call, answer, error), 1 doc per message — the station Fault tab's idTag column
- *     → _ocpp_log_status  1 doc per station: first / last log message seen (written at most once a minute)
+ *   OCPP/<OCPPSTATION>/log   every OCPP 1.6J message cabinet ↔ CSMS, published QoS 1 (subscribed QoS 1), not retained
+ *     → _ocpp_tx_log       only Authorize / Start- / StopTransaction / RemoteStart- / RemoteStopTransaction
+ *                          (call, answer, error), 1 doc per message — the station Fault tab's idTag column
+ *     → _ocpp_offline_log  `event` messages the cabinet sends while cut off from the CSMS (offlineStart … offlineEnd,
+ *                          live or later with buffered: true), 1 doc per event, deduplicated — station tab "OCPP Log"
+ *     → _ocpp_log_status   1 doc per station: first / last log message seen (written at most once a minute)
  *
  * <OCPPSTATION> = middle segment of the station's OCPP/<seg>/heartbeat topic (as for FaultStatus); the topic
- * is registered per station in server/index.ts (registerStationConfig). See lib/ocppLog.ts for the format.
+ * is registered per station in server/index.ts (registerStationConfig). See lib/ocppLog.ts and
+ * lib/ocppOffline.ts for the format.
  */
 
 import { getStationDb } from '../mongo';
@@ -22,6 +25,12 @@ import {
   parseOcppLog,
   txRecord,
 } from '../../lib/ocppLog';
+import {
+  COL_OCPP_OFFLINE_LOG,
+  createOcppOfflineIndexes,
+  offlineEventDoc,
+  type OcppOfflineEventDoc,
+} from '../../lib/ocppOffline';
 
 const pending = new PendingCalls();
 let ready: Promise<void> = Promise.resolve();
@@ -47,6 +56,22 @@ function touchSeen(stationId: string, topic: string): void {
     .catch(err => console.error(`[ocpp-log] status write failed (${stationId}):`, err?.message || err));
 }
 
+/** One doc per event; the same event sent twice (cabinet power cut while sending) is kept once. */
+async function storeOfflineEvent(doc: OcppOfflineEventDoc): Promise<void> {
+  const { stationId, key, ...rest } = doc;
+  try {
+    const r = await getStationDb().collection(COL_OCPP_OFFLINE_LOG)
+      .updateOne({ stationId, key }, { $setOnInsert: rest }, { upsert: true });
+    if (r.upsertedCount && (doc.event === 'offlineStart' || doc.event === 'offlineEnd')) {
+      console.log(`[ocpp-log] ${stationId} ${doc.event} at ${doc.at.toISOString()}${doc.buffered ? ' (buffered)' : ''}`);
+    }
+  } catch (err) {
+    // Two copies of the same event upserted at the same moment: the unique index keeps one.
+    if ((err as { code?: number } | null)?.code === 11000) return;
+    throw err;
+  }
+}
+
 async function handle(stationId: string, topic: string, payload: unknown): Promise<void> {
   // Pair calls and answers in arrival order (before any await), then wait for the indexes.
   const msg = parseOcppLog(payload);
@@ -61,9 +86,11 @@ async function handle(stationId: string, topic: string, payload: unknown): Promi
     call = pending.take(stationId, msg.uniqueId);
   }
   const rec = txRecord(stationId, msg, call);
+  const offline = offlineEventDoc(stationId, payload, new Date());
 
   await ready;
   touchSeen(stationId, topic);
+  if (offline) await storeOfflineEvent(offline);
   if (!rec) return;
   await getStationDb().collection(COL_OCPP_TX_LOG).insertOne({ ...rec, receivedAt: new Date() });
   if (rec.kind === 'call' && (rec.action === 'StartTransaction' || rec.action === 'StopTransaction')) {
@@ -73,8 +100,12 @@ async function handle(stationId: string, topic: string, payload: unknown): Promi
 
 /** Register the MQTT handler. Topics are registered per station in server/index.ts (registerStationConfig). */
 export function initOcppLogHandler(): void {
-  ready = createOcppLogIndexes(getStationDb())
-    .then(r => { if (r.failed.length) console.error(`[ocpp-log] index creation failed: ${r.failed.join('; ')}`); })
+  const db = getStationDb();
+  ready = Promise.all([createOcppLogIndexes(db), createOcppOfflineIndexes(db)])
+    .then(rs => {
+      const failed = rs.flatMap(r => r.failed);
+      if (failed.length) console.error(`[ocpp-log] index creation failed: ${failed.join('; ')}`);
+    })
     .catch(err => console.error('[ocpp-log] index creation failed:', err?.message || err));
 
   onMessage(OCPP_LOG_KEY, (stationId, topic, payload) => {

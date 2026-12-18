@@ -31,7 +31,7 @@ function pickDefault(files: string[]): string {
  * GET /api/vsecc-logs?stationId=X&zip=1&live=1          → all logs as zip, straight from the charger
  * Add &controller=192.168.3.12 to pick one vSECC when the cabinet has two (default: first one).
  *
- * Admins: any Vector station. Customers: only their own customer's stations.
+ * Any signed-in role (admin, cs): any Vector station. Error details are admin only.
  * Read-only — nothing here deletes logs on the charger.
  */
 export async function GET(req: NextRequest) {

@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { getMongoClient } from '@/lib/mongoClient';
 import { invalidateFleetCache } from '@/lib/fleetCache';
 import { invalidateStationsCache } from '@/lib/stationsCache';
-import { requireEditor, getRequestSession } from '@/lib/authorization';
+import { requireAdmin, getRequestSession } from '@/lib/authorization';
 import { audit } from '@/lib/audit';
 import { invalidateResponse } from '@/lib/apiCache';
 
@@ -22,7 +22,7 @@ const COOKIE_NAME = 'cfg_pin';
  * (meter, PowerModule, Router…) so historical data stays available.
  */
 export async function POST(req: NextRequest) {
-  const denied = await requireEditor(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
   try {
     // Auth check — same PIN gate as /save

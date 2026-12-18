@@ -106,3 +106,10 @@ test('event gate: one cleared code does not clear the head', async () => {
   const [last] = noStatus.filter('S', ev(cleared(1, 'F11004', 'B', 'PowerMeterFailure')), false);
   assert.deepEqual([last.connectorId, last.fault, last.errorCode, last.vendorErrorCode], [1, false, 'NoError', null]);
 });
+
+test('alarm / status severity is not a fault (events and lists)', () => {
+  const alarm = raised(1, 'A83101', 'PM_G1_A1_ACF2_B01', 'UnderVoltage');
+  (alarm.fault as { severity: string }).severity = 'alarm';
+  assert.deepEqual(normalizeControllerFault(alarm, 'event', NOW), []);
+  assert.deepEqual(normalizeControllerFault({ faults: [{ code: 'X', severity: 'status' }, { code: 'Y', severity: 'fault', connector: 2 }] }, 'status', NOW).map(f => f.errorCode), ['Y']);
+});

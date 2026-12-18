@@ -49,7 +49,7 @@ function ago(ms: number): string {
 }
 
 export default function ZeroTierStatus({ stationId }: { stationId: string }) {
-  const { canEdit } = useSessionAccess();
+  const { canOperate } = useSessionAccess();   // admin + cs may join
   const [data, setData] = useState<StatusJson | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
@@ -160,7 +160,7 @@ export default function ZeroTierStatus({ stationId }: { stationId: string }) {
           <span style={{ fontSize: 11, color: testMsg.ok ? 'var(--ok-text)' : 'var(--error-text)', overflowWrap: 'anywhere' }}>{testMsg.text}</span>
         )}
       </div>
-      {canEdit && data?.mode === 'network' && data.configured && (
+      {canOperate && data?.mode === 'network' && data.configured && (
         <button type="button" className="btn btn-secondary btn-sm" disabled={testing} onClick={test}
           title="join network ของสถานีนี้ตอนนี้ แล้วรอจนได้ IP และ route (ใช้คิวเดียวกับงานจริง)">
           {testing ? 'กำลัง join…' : 'ทดสอบ join'}
