@@ -87,7 +87,7 @@ export default function UsersPage() {
     try {
       const body: any = form.mode === 'create'
         ? { role: form.role }
-        : { displayName: form.displayName, role: form.role, disabled: form.disabled };
+        : { role: form.role, disabled: form.disabled };
       if (form.password) body.password = form.password;
       const res = form.mode === 'create'
         ? await fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, username: form.username }) })
@@ -402,10 +402,12 @@ export default function UsersPage() {
 
             {form.mode === 'edit' && (
               <div>
-                <label className="input-label">Display name (optional)</label>
-                <input className="input" value={form.displayName} onChange={e => setForm({ ...form, displayName: e.target.value })} />
+                <label className="input-label">Username</label>
+                <input className="input" value={form.username} readOnly disabled style={{ fontFamily: 'monospace' }} />
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>Username cannot be changed</div>
               </div>
             )}
+
 
             <div>
               <label className="input-label">{form.mode === 'create' ? 'Password' : 'New password (leave blank to keep)'}</label>
