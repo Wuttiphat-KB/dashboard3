@@ -42,6 +42,7 @@ test('headFromPlc parses the string-valued PLC payload', () => {
     voltage: 351, current: 198, targetVoltage: 382, targetCurrent: 198,
     cableTempC: 43, activeModules: 3,
     finishing: false, evStopped: false, evseStopped: false, insulationFault: false, error: '',
+    cp: null, cpRaw: '',   // the sample has no icp2 / CPStatus2 (CP letters: tests/faultedHeads.test.ts)
   });
   const fault = headFromPlc({ chargeState1: 'Fault', head1Error: '1', errorMessage1: ' E-Stop pressed ', SOC1: 'var not found' }, 1, 'Unknown');
   assert.equal(fault.error, 'E-Stop pressed');

@@ -24,6 +24,36 @@ export interface ChargingHead {
   evseStopped: boolean;   // LX_EvseStoppedCharging
   insulationFault: boolean;
   error: string;          // errorMessage while headError ≠ 0
+  /**
+   * CP (control pilot) state letter A–F now, from `icp<h>` / `CPStatus<h>` (Phoenix eMobCHARGE CpState)
+   * or `cpState<h>` (Vector cp_state, e.g. "state_e"). null = not live, not sent, or a value with no letter.
+   * E = CP at 0 V (CP shorted to PE / no supply), F = EVSE not available.
+   */
+  cp: CpLetter | null;
+  /** The value `cp` was read from, e.g. "icp 9" or "state_e" ('' when none). */
+  cpRaw: string;
+}
+
+export type CpLetter = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+
+/** eMobCHARGE CpState (PLC iCpStateCcs) → letter; same table as components/PlcPanel.tsx (0 = not active → none). */
+const CP_NUM: Record<number, CpLetter> = { 1: 'A', 5: 'A', 2: 'B', 6: 'B', 3: 'C', 7: 'C', 9: 'E', 10: 'F' };
+
+/** One head's CP state from a live PLC payload (Phoenix number or Vector "state_x"). */
+export function cpStateFromPlc(p: Record<string, unknown>, h: number): { cp: CpLetter | null; raw: string } {
+  const vector = p[`cpState${h}`];
+  if (typeof vector === 'string' && vector.trim()) {
+    const m = /^state_([a-f])$/i.exec(vector.trim());
+    return { cp: m ? (m[1].toUpperCase() as CpLetter) : null, raw: vector.trim() };
+  }
+  for (const k of [`icp${h}`, `CPStatus${h}`]) {
+    const v = p[k];
+    if (v === undefined || v === null || String(v).trim() === '') continue;
+    const n = Number(String(v).trim());
+    if (!Number.isFinite(n)) continue;
+    return { cp: CP_NUM[n] ?? null, raw: `${k.replace(/\d+$/, '')} ${n}` };
+  }
+  return { cp: null, raw: '' };
 }
 
 export interface ChargingStation {
@@ -60,10 +90,12 @@ export function headFromPlc(p: Record<string, unknown> | null, h: number, deadSt
       head: h, state: deadState, soc: 0, powerKw: 0, maxPowerKw: 0, voltage: 0, current: 0,
       targetVoltage: 0, targetCurrent: 0, cableTempC: 0, activeModules: 0,
       finishing: false, evStopped: false, evseStopped: false, insulationFault: false, error: '',
+      cp: null, cpRaw: '',
     };
   }
   const state = String(p[`chargeState${h}`] ?? p[`H${h} chargeState`] ?? NO_DATA.noStateField).trim() || NO_DATA.noStateField;
   const headError = num(p[`head${h}Error`] ?? p[`H${h} Error`]);
+  const cp = cpStateFromPlc(p, h);
   return {
     head: h,
     state,
@@ -81,6 +113,8 @@ export function headFromPlc(p: Record<string, unknown> | null, h: number, deadSt
     evseStopped:   flag(p[`LX_EvseStoppedCharging${h}`]),
     insulationFault: flag(p[`insulationFault${h}`]),
     error:         headError !== 0 ? String(p[`errorMessage${h}`] ?? '').trim() : '',
+    cp:            cp.cp,
+    cpRaw:         cp.raw,
   };
 }
 

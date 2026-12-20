@@ -187,6 +187,9 @@ async function syncPlcDataFromVector(stationId: string, vp: any): Promise<void> 
   const payload: any = {
     chargeState1: mapChargeState(c1.cp_state),
     chargeState2: mapChargeState(c2.cp_state),
+    // Raw CP state ("state_e"…): chargeState folds E and F into "Fault"; the Overview needs the letter.
+    cpState1:     c1.cp_state ?? null,
+    cpState2:     c2.cp_state ?? null,
     SOC1:         num(c1.soc),
     SOC2:         num(c2.soc),
     powerKw1:     num(c1.power_kw),
