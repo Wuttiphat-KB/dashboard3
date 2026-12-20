@@ -8,10 +8,12 @@ import {
   buildEpisodes,
   labelBreakdown,
   episodeToJson,
+  faultLabel,
   utcDateKey,
   type CurrentFault,
   type FaultEpisode,
   type FaultLogRow,
+  type FaultedHeadNow,
   type FleetFaultStation,
   type FleetFaultSummary,
 } from '@/lib/faultSummary';
@@ -98,7 +100,7 @@ async function buildSummary(allowedIds: string[] | null): Promise<FleetFaultSumm
 
   const [statusDocs, logDocs, energyDocs, stationDocs, legacyNames] = await Promise.all([
     db.collection(COL_FAULT_STATUS)
-      .find(scope, { projection: { _id: 0, stationId: 1, connectorId: 1, fault: 1, faultSince: 1 }, maxTimeMS: 20_000 })
+      .find(scope, { projection: { _id: 0, stationId: 1, connectorId: 1, fault: 1, faultSince: 1, errorCode: 1, vendorErrorCode: 1 }, maxTimeMS: 20_000 })
       .toArray(),
     // Every row of a period that started today is timestamped today too (uses the `time` index).
     db.collection(COL_FAULT_LOG)
@@ -139,6 +141,11 @@ async function buildSummary(allowedIds: string[] | null): Promise<FleetFaultSumm
     info: d.info ?? null,
   }));
   const ocppStations = new Set(current.map(c => c.stationId));
+  // Name of each connector's current fault (`_fault_status` keeps the latest errorCode / vendorErrorCode).
+  const labelNow = new Map<string, string>();
+  for (const d of statusDocs) {
+    if (d.fault === true) labelNow.set(`${d.stationId}#${Number(d.connectorId)}`, faultLabel(d.errorCode, d.vendorErrorCode));
+  }
   const episodes: FaultEpisode[] = buildEpisodes(rows, current, now).filter(e => e.start >= dayStart);
 
   // ── Legacy source: stations without new data that have a collection named like them ──
@@ -160,6 +167,14 @@ async function buildSummary(allowedIds: string[] | null): Promise<FleetFaultSumm
       const stationId = legacyFor.get(col)!;
       const { episodes: le, current: lc, tracked } = legacyEpisodes(stationId, list);
       legacyCurrent.push(...lc);
+      // Open episodes name a legacy head's current fault(s): one per bit still on.
+      for (const e of le) {
+        if (!e.open) continue;
+        const k = `${stationId}#${e.connectorId}`;
+        const prev = labelNow.get(k);
+        if (!prev) labelNow.set(k, e.label);
+        else if (!prev.split(', ').includes(e.label)) labelNow.set(k, `${prev}, ${e.label}`);
+      }
       if (tracked.length) legacyTracked++;
       episodes.push(...le.filter(e => e.start >= dayStart));
     }
@@ -178,10 +193,20 @@ async function buildSummary(allowedIds: string[] | null): Promise<FleetFaultSumm
   };
   for (const id of ocppStations) Object.assign(entry(id), { source: 'ocpp', hasFaultData: true });
   for (const id of legacyFor.values()) Object.assign(entry(id), { source: 'legacy', hasFaultData: true });
+  const faultedHeads: FaultedHeadNow[] = [];
   for (const c of [...current, ...legacyCurrent]) {
     if (c.fault) {
       const s = entry(c.stationId);
-      if (!s.faultedNow.includes(c.connectorId)) s.faultedNow.push(c.connectorId);
+      if (!s.faultedNow.includes(c.connectorId)) {
+        s.faultedNow.push(c.connectorId);
+        faultedHeads.push({
+          stationId: c.stationId,
+          connectorId: c.connectorId,
+          since: c.faultSince ? c.faultSince.toISOString() : null,
+          label: labelNow.get(`${c.stationId}#${c.connectorId}`) ?? null,
+          source: ocppStations.has(c.stationId) ? 'ocpp' : 'legacy',
+        });
+      }
     }
   }
   // episodes are newest first, so the first one seen per station is its latest fault today.
@@ -214,6 +239,7 @@ async function buildSummary(allowedIds: string[] | null): Promise<FleetFaultSumm
     },
     byLabel: labelBreakdown(episodes, 100),
     recent: episodes.slice(0, 10).map(episodeToJson),
+    faultedHeads,
   };
   return body;
 }

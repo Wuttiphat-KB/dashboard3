@@ -308,6 +308,18 @@ export interface FleetFaultStation {
   kwhToday: number | null;
 }
 
+/** One connector Faulted now (Overview card "หัวที่ Faulted ตอนนี้" → list). */
+export interface FaultedHeadNow {
+  stationId: string;
+  /** 0 = whole cabinet (Vector), else the head. */
+  connectorId: number;
+  /** When it went Faulted (ISO); null = not known. */
+  since: string | null;
+  /** Fault name, e.g. "OtherError · EDS_0014" (several open legacy bits joined with ", "); null = not known. */
+  label: string | null;
+  source: 'ocpp' | 'legacy';
+}
+
 export interface FleetFaultSummary {
   generatedAt: string;
   /** Bangkok date of "today" for fault counts. */
@@ -324,6 +336,8 @@ export interface FleetFaultSummary {
   /** Every label seen today, most frequent first, with the stations that had it. */
   byLabel: LabelBreakdown[];
   recent: FaultEpisodeJson[];
+  /** Connectors Faulted now — the same set `totals.faultedConnectorsNow` counts. Absent in responses cached by an older server. */
+  faultedHeads?: FaultedHeadNow[];
 }
 
 export interface StationFaultConnector {
