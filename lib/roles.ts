@@ -5,8 +5,8 @@
  * admin — everything: all stations, Station Config, Settings, Users & Roles, Audit Log.
  * cs    — Customer Service: sees every station and tab, and may press the on-site
  *         action buttons (acknowledge alerts / meter anomalies, ZeroTier connect,
- *         Vector relay reset). In Station Config cs may change only the ZeroTier field
- *         and the ChargeBox ID (/api/stations/network). No Settings, Users & Roles or Audit Log.
+ *         Vector relay reset). In Station Config cs may change only the ZeroTier field,
+ *         the ChargeBox ID and the Display Name (/api/stations/network). No Settings, Users & Roles or Audit Log.
  *
  * The old 'customer' role (read-only, limited to station.customer.name) was removed
  * on 2026-12-17; tokens and user records that still say 'customer' are rejected.
@@ -35,7 +35,7 @@ export const OPERATOR_APIS: { path: string; methods: string[] }[] = [
   { path: '/api/meter-anomalies',   methods: ['POST'] },   // acknowledge a meter finding
   { path: '/api/zerotier',          methods: ['POST'] },   // join the station's ZeroTier network
   { path: '/api/vsecc-relay-reset', methods: ['POST'] },   // Vector: Reset relay (EdgeBox)
-  { path: '/api/stations/network',  methods: ['POST'] },   // Station Config: ZeroTier + ChargeBox ID only
+  { path: '/api/stations/network',  methods: ['POST'] },   // Station Config: ZeroTier, ChargeBox ID, Display Name only
 ];
 
 /** Admin pages a cs account may open too (the page itself limits what cs can change). */

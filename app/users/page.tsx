@@ -36,7 +36,7 @@ const PERMISSIONS: { label: string; admin: boolean; cs: boolean }[] = [
   { label: 'Manager Log / OCPP Log (view, download pcap)',                admin: true, cs: true },
   { label: 'Acknowledge alerts and meter findings',                       admin: true, cs: true },
   { label: 'ZeroTier join, Vector Reset relay',                           admin: true, cs: true },
-  { label: 'Station Config: ZeroTier, ChargeBox ID',                      admin: true, cs: true },
+  { label: 'Station Config: Display Name, ZeroTier, ChargeBox ID',        admin: true, cs: true },
   { label: 'Station Config: everything else (add, delete, topics…) / Settings', admin: true, cs: false },
   { label: 'Users & Roles / Audit Log',                                   admin: true, cs: false },
 ];
@@ -424,7 +424,7 @@ export default function UsersPage() {
               </select>
               <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>
                 {form.role === 'cs'
-                  ? 'Sees every station; can acknowledge alerts / meter findings, join ZeroTier, Reset relay (Vector) and edit ZeroTier / ChargeBox ID in Station Config. Nothing else in Config; no Settings, Users or Audit Log.'
+                  ? 'Sees every station; can acknowledge alerts / meter findings, join ZeroTier, Reset relay (Vector) and edit the Display Name, ZeroTier and ChargeBox ID in Station Config. Nothing else in Config; no Settings, Users or Audit Log.'
                   : 'Everything, including Station Config, Settings, Users & Roles and Audit Log.'}
               </div>
             </div>

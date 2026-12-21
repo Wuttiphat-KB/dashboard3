@@ -149,9 +149,9 @@ test('endpoints check the role themselves: admin-only routes refuse cs, on-site 
   });
 });
 
-test('cs changes only ZeroTier and ChargeBox ID through /api/stations/network', async () => {
+test('cs changes only Display Name, ZeroTier and ChargeBox ID through /api/stations/network', async () => {
   process.env.MONGO_URI ??= 'mongodb://localhost:27017/users-test';
-  const stations: Doc[] = [{ id: 'BKK-001', name: 'BKK001', zerotierIp: '10.0.0.1', chargeBoxId: 'OLD', controllerType: 'vector', customer: { name: 'PT' } }];
+  const stations: Doc[] = [{ id: 'BKK-001', name: 'BKK001', displayName: 'Old Name', zerotierIp: '10.0.0.1', chargeBoxId: 'OLD', controllerType: 'vector', customer: { name: 'PT' } }];
   const perStation: Doc[] = [structuredClone(stations[0])];
   const users: Doc[] = [{ username: 'cs.user', role: 'cs' }];
   const globals = globalThis as typeof globalThis & { __mongoClient?: unknown };
@@ -196,6 +196,20 @@ test('cs changes only ZeroTier and ChargeBox ID through /api/stations/network', 
     assert.equal(cleared.status, 200);
     assert.equal(stations[0].zerotierIp, '');
     assert.equal(stations[0].chargeBoxId, 'NEW-CBID');   // omitted field left alone
+
+    // Display Name: trimmed, inner double spaces collapsed; name / id untouched; blank or multi-line refused.
+    const renamed = await network(request('/api/stations/network', 'POST', token, { id: 'BKK-001', displayName: '  บางนา  สาขา 1 ' }));
+    assert.equal(renamed.status, 200);
+    for (const doc of [stations[0], perStation[0]]) {
+      assert.equal(doc.displayName, 'บางนา สาขา 1');
+      assert.equal(doc.name, 'BKK001');
+      assert.equal(doc.id, 'BKK-001');
+    }
+    assert.equal(stations[0].chargeBoxId, 'NEW-CBID');
+    for (const bad of ['', '   ', 'a\nb', 'x'.repeat(121), 42]) {
+      assert.equal((await network(request('/api/stations/network', 'POST', token, { id: 'BKK-001', displayName: bad }))).status, 400, String(bad));
+    }
+    assert.equal(stations[0].displayName, 'บางนา สาขา 1');
   } finally {
     globals.__mongoClient = previous;
     invalidateUserCache();

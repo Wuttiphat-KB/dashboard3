@@ -18,6 +18,7 @@ import WarrantyBadge from '@/components/ui/WarrantyBadge';
 import ChargerQrCode, { QrDownloadButton } from '@/components/ui/ChargerQrCode';
 import { useSessionAccess } from '@/components/SessionProvider';
 import { validateZerotierField } from '@/lib/zerotierField';
+import { MAX_DISPLAY_NAME_LENGTH, normalizeDisplayName, validateDisplayName } from '@/lib/displayNameField';
 
 type WarrantyFilter = 'all' | 'expired' | 'active' | 'unknown';
 
@@ -98,7 +99,7 @@ function SectionHeader({ title, subtitle, icon }: { title: string; subtitle?: st
 
 function ConfigPageInner() {
   const { canEdit, canOperate, loading: sessionLoading } = useSessionAccess();
-  // cs: may open Station Config but change only ZeroTier + ChargeBox ID (/api/stations/network); no PIN, add or delete.
+  // cs: may open Station Config but change only Display Name, ZeroTier and ChargeBox ID (/api/stations/network); no PIN, add or delete.
   const csOnly = canOperate && !canEdit;
   const { stations: fetchedStations, loading: stationsLoading } = useStations();
   const searchParams = useSearchParams();
@@ -317,14 +318,20 @@ function ConfigPageInner() {
     setTimeout(() => { setSaved(false); goToList(); }, 1500);
   };
 
-  // cs save: only the ZeroTier field and the ChargeBox ID of an existing station.
+  // cs save: only the Display Name, the ZeroTier field and the ChargeBox ID of an existing station.
   const saveNetwork = async () => {
     setSaveError(null);
+    const displayNameError = validateDisplayName(form.displayName ?? '');
+    if (displayNameError) { setSaveError(displayNameError); return; }
     const zerotierError = validateZerotierField(form.zerotierIp);
     if (zerotierError) { setSaveError(zerotierError); return; }
     const chargeBoxError = validateChargeBoxId(form.chargeBoxId);
     if (chargeBoxError) { setSaveError(chargeBoxError); return; }
-    const patch = { zerotierIp: (form.zerotierIp ?? '').trim(), chargeBoxId: trimChargeBoxId(form.chargeBoxId) };
+    const patch = {
+      displayName: normalizeDisplayName(form.displayName ?? ''),
+      zerotierIp: (form.zerotierIp ?? '').trim(),
+      chargeBoxId: trimChargeBoxId(form.chargeBoxId),
+    };
     setSaving(true);
     try {
       const res = await fetch('/api/stations/network', {
@@ -454,7 +461,7 @@ function ConfigPageInner() {
             <p className="section-subtitle">
               {stations.length} stations configured
               {filteredStations.length !== stations.length && ` · ${filteredStations.length} shown`}
-              {csOnly && ' · บัญชี CS แก้ได้เฉพาะ ZeroTier และ ChargeBox ID'}
+              {csOnly && ' · บัญชี CS แก้ได้เฉพาะชื่อที่แสดง, ZeroTier และ ChargeBox ID'}
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -606,7 +613,7 @@ function ConfigPageInner() {
                       telegram:         { ...EMPTY_STATION.telegram,         ...(station.telegram         || {}) },
                     });
                     setMode('edit');
-                  }}>{csOnly ? 'Edit ZeroTier / CBID' : 'Edit'}</button>
+                  }}>{csOnly ? 'Edit name / ZeroTier / CBID' : 'Edit'}</button>
                   {csOnly ? null : deleteConfirm === station.id ? (
                     <>
                       <button className="btn btn-danger btn-sm" onClick={() => handleDelete(station.id)}>Confirm Delete</button>
@@ -624,7 +631,7 @@ function ConfigPageInner() {
     );
   }
 
-  // ── cs: ZeroTier + ChargeBox ID only ─────────────────────────────────────
+  // ── cs: Display Name, ZeroTier, ChargeBox ID only ─────────────────────────
   if (csOnly) {
     if (mode !== 'edit' || !form.id) {
       return <div className="card">บัญชี CS เพิ่มสถานีไม่ได้ <button className="btn btn-secondary btn-sm" onClick={goToList}>← Back</button></div>;
@@ -635,7 +642,7 @@ function ConfigPageInner() {
           <button className="btn btn-secondary btn-sm" onClick={goToList}>← Back</button>
           <div>
             <h1 className="section-title" style={{ fontSize: 18 }}>Edit — {form.displayName || form.name || form.id}</h1>
-            <p className="section-subtitle">บัญชี CS แก้ได้เฉพาะ ZeroTier และ ChargeBox ID · ค่าอื่นของสถานีไม่เปลี่ยน</p>
+            <p className="section-subtitle">บัญชี CS แก้ได้เฉพาะชื่อที่แสดง, ZeroTier และ ChargeBox ID · ค่าอื่นของสถานีไม่เปลี่ยน</p>
           </div>
         </div>
         <div className="card" style={{ maxWidth: 520 }}>
@@ -645,6 +652,17 @@ function ConfigPageInner() {
               <span style={{ fontWeight: 600 }}>Station: </span>
               <span style={{ fontFamily: 'var(--font-geist-mono), monospace' }}>{form.name}</span>
               <span style={{ color: 'var(--text-muted)' }}> · id {form.id}</span>
+            </div>
+            <div>
+              <label className="input-label" htmlFor="cs-display-name">Display Name (shown on dashboard)</label>
+              <input id="cs-display-name" className="input" type="text"
+                autoComplete="off" maxLength={MAX_DISPLAY_NAME_LENGTH}
+                placeholder="e.g. บางนา สาขา 1"
+                value={form.displayName ?? ''}
+                onChange={e => setForm(f => ({ ...f, displayName: e.target.value }))} />
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>
+                ชื่อที่แสดงบนหน้า dashboard (ห้ามว่าง · ไม่เกิน {MAX_DISPLAY_NAME_LENGTH} ตัวอักษร) · Station Name ภายในและลิงก์หน้าสถานีไม่เปลี่ยน
+              </div>
             </div>
             <InputRow label="ZeroTier IP"
               value={form.zerotierIp ?? ''} onChange={v => setForm(f => ({ ...f, zerotierIp: v }))}
